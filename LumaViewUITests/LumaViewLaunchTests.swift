@@ -279,7 +279,8 @@ final class LumaViewLaunchTests: XCTestCase {
             format: "identifier == %@ OR label == %@", "pdf.goToPage.number", "Page number"
         )).firstMatch
         XCTAssertTrue(number.waitForExistence(timeout: 5), app.debugDescription)
-        let go = app.buttons["Go"]
+        let go = app.windows[pdf.lastPathComponent].sheets.firstMatch.buttons["Go"]
+        XCTAssertTrue(go.waitForExistence(timeout: 5))
         XCTAssertFalse(go.isEnabled)
         number.typeText("9")
         XCTAssertFalse(go.isEnabled)
