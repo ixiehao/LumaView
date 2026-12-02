@@ -213,6 +213,12 @@ h2 {
   justify-content: center;
   gap: 10px;
 }
+.download-buttons {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: inherit;
+  max-width: 100%;
+}
 .button-light { color: #fff; background: #1a74e7; box-shadow: 0 9px 19px rgba(24, 119, 242, 0.20); }
 .button-light:hover { background: var(--blue-deep); }
 .download-actions p { margin: 0; color: #5b6d88; font-size: 12px; font-weight: 600; text-align: center; }

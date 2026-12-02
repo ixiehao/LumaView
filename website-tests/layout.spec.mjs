@@ -7,6 +7,13 @@ for (const language of languages) for (const viewport of viewports) {
     test('page, cards, controls and complete screenshots fit', async ({ page }, testInfo) => {
       await openPage(page, language);
       await checkLayout(page, testInfo);
+      const downloadButtons = page.locator('.download-actions a.button');
+      await expect(downloadButtons).toHaveCount(2);
+      const [appleSilicon, intel] = await downloadButtons.evaluateAll(buttons => buttons.map(button => {
+        const { width, height } = button.getBoundingClientRect();
+        return { width, height };
+      }));
+      expect(intel, 'Architecture download buttons have the same size').toEqual(appleSilicon);
       if (site.faq) {
         await page.locator(site.faq).evaluateAll(items => items.forEach(item => { item.open = true; }));
         await checkLayout(page, testInfo);
