@@ -2,10 +2,10 @@
 
 **A lightweight native image viewer for macOS.**
 
-Open an image and browse its folder with the arrow keys. Everyday controls stay
+Open an image or folder and browse with the arrow keys. Everyday controls stay
 close at hand.
 
-**LumaView 1.3.5** — [Apple Silicon DMG](https://github.com/ixiehao/LumaView/releases/download/v1.3.5/LumaView-1.3.5-arm64.dmg) · [Intel DMG](https://github.com/ixiehao/LumaView/releases/download/v1.3.5/LumaView-1.3.5-x86_64.dmg) · [Website](https://ixiehao.github.io/LumaView/) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Changelog](CHANGELOG.md)
+**LumaView 1.3.6** — [Apple Silicon DMG](https://github.com/ixiehao/LumaView/releases/download/v1.3.6/LumaView-1.3.6-arm64.dmg) · [Intel DMG](https://github.com/ixiehao/LumaView/releases/download/v1.3.6/LumaView-1.3.6-x86_64.dmg) · [Website](https://ixiehao.github.io/LumaView/) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Changelog](CHANGELOG.md)
 
 macOS 12+ · Separate Apple Silicon and Intel installers · ~2 MB each
 
@@ -19,7 +19,7 @@ Apple menu → **About This Mac**: choose Apple Silicon for an M-series chip, or
 
 ## Highlights
 
-- **Browse folders** — open from Finder, choose a file or drag it in; use `←` / `→` for the previous and next image.
+- **Browse folders** — open from Finder, choose a file or folder, or drag it in; use `←` / `→` for the previous and next image.
 - **See the details** — fit, zoom, pan, rotate, print and inspect embedded EXIF information.
 - **Play and read** — play animated GIF and WebP; use `↑` / `↓` to turn PDF pages and keep your reading position.
 - **Compare images** — open separate windows, each with its own zoom and browsing position.
@@ -36,13 +36,15 @@ Decoding depends on the macOS version, installed codecs and the individual file.
 
 ## Install
 
-1. Download the DMG for [Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.5/LumaView-1.3.5-arm64.dmg) or [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.5/LumaView-1.3.5-x86_64.dmg).
+1. Download the DMG for [Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.6/LumaView-1.3.6-arm64.dmg) or [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.6/LumaView-1.3.6-x86_64.dmg).
 2. Open it and drag **LumaView.app** to **Applications**.
 3. Open LumaView from Applications. To open an image directly, Control-click it in Finder and choose **Open With → LumaView**.
 
 Use **Help → Check for Updates…** to check manually. When a new version is available, **View Version** opens the release page and keeps your windows open. Quit with `⌘Q` before replacing the app, or use **Go to Download and Quit** from the update dialog.
 
 ### If macOS blocks the first launch
+
+The app uses ad-hoc signing and is distributed without Apple notarization.
 
 Messages vary by macOS version: the developer may be unverified, or Apple may be unable to check the app for malicious software. If you trust the copy downloaded from this project's GitHub Releases or supplied by the developer for testing:
 
@@ -69,9 +71,10 @@ The DMG is only the installer. Removing it never removes LumaView or your images
 
 | Action | Shortcut |
 | --- | --- |
-| Open file | `⌘ O` |
+| Open file or folder | `⌘ O` |
 | Open files in new windows | `⌘ ⇧ O` |
 | Previous / next PDF page | `↑` / `↓` |
+| Show image information | `⌘ I` |
 | Keep file information visible | `⌃ ⌘ I` |
 | Previous / next image | `←` / `→` |
 | Zoom in / out | `⌘ +` / `⌘ -` |
@@ -79,6 +82,8 @@ The DMG is only the installer. Removing it never removes LumaView or your images
 | Rotate left / right | `⌘ [` / `⌘ ]` |
 | Print current image | `⌘ P` |
 | Move current file to Trash | `Delete` (confirmation on first use) |
+
+In a multi-page PDF, click the page number or choose **Browse → Go to Page…**.
 
 ## Build from source
 

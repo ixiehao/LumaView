@@ -2,9 +2,9 @@
 
 **一款轻巧、便捷的 Mac 原生看图软件。**
 
-打开一张图片，用方向键浏览同一文件夹，常用操作顺手就能找到。
+打开图片或文件夹，用方向键翻图，常用操作顺手就能找到。
 
-**下载 LumaView 1.3.5** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.5/LumaView-1.3.5-arm64.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.5/LumaView-1.3.5-x86_64.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](README.ja.md) · [变更记录](CHANGELOG.md)
+**下载 LumaView 1.3.6** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.6/LumaView-1.3.6-arm64.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.6/LumaView-1.3.6-x86_64.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](README.ja.md) · [变更记录](CHANGELOG.md)
 
 macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
 
@@ -18,7 +18,7 @@ macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
 
 ## 功能
 
-- **浏览文件夹** — 从访达打开、选择文件或直接拖入，用 `←` / `→` 查看上一张、下一张。
+- **浏览文件夹** — 从访达打开、选择文件或文件夹，也可直接拖入，用 `←` / `→` 查看上一张、下一张。
 - **查看细节** — 适合窗口、缩放、平移、旋转、打印，以及查看内嵌 EXIF 信息。
 - **播放与阅读** — 播放 GIF 和动态 WebP；用 `↑` / `↓` 翻阅 PDF，保留阅读进度。
 - **多图对比** — 每张图片独立成窗，各自保留缩放与浏览位置。
@@ -35,13 +35,15 @@ macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
 
 ## 安装
 
-1. 下载对应的 [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.5/LumaView-1.3.5-arm64.dmg)或 [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.5/LumaView-1.3.5-x86_64.dmg) DMG。
+1. 下载对应的 [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.6/LumaView-1.3.6-arm64.dmg)或 [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.6/LumaView-1.3.6-x86_64.dmg) DMG。
 2. 打开它，将 **LumaView.app** 拖进“应用程序”。
 3. 从“应用程序”打开 LumaView；也可在访达中右键图片，选择“打开方式” → **LumaView**。
 
 可在「帮助 → 检查更新…」手动查询。发现新版后，「查看新版本」会打开发布页并保留现有窗口。覆盖安装前请按 `⌘Q` 退出，也可在更新对话框中选择「前往下载并退出」。
 
 ### 首次打开被系统拦截时
+
+包内的 LumaView 采用 ad-hoc 签名，未经 Apple 公证。
 
 不同 macOS 版本的提示可能不同，例如“无法验证开发者”或“Apple 无法检查其是否包含恶意软件”。确认安装包来自本项目的 GitHub Releases 或开发者提供的测试包后，可以按以下步骤打开：
 
@@ -68,9 +70,10 @@ DMG 只是安装包。删除它不会删除 LumaView 或任何图片；如需卸
 
 | 操作 | 快捷键 |
 | --- | --- |
-| 打开文件 | `⌘ O` |
+| 打开文件或文件夹 | `⌘ O` |
 | 在新窗口中打开文件 | `⌘ ⇧ O` |
 | PDF 上一页 / 下一页 | `↑` / `↓` |
+| 显示图片信息 | `⌘ I` |
 | 始终显示文件信息 | `⌃ ⌘ I` |
 | 上一张 / 下一张 | `←` / `→` |
 | 放大 / 缩小 | `⌘ +` / `⌘ -` |
@@ -78,6 +81,8 @@ DMG 只是安装包。删除它不会删除 LumaView 或任何图片；如需卸
 | 向左 / 向右旋转 | `⌘ [` / `⌘ ]` |
 | 打印当前图片 | `⌘ P` |
 | 将当前文件移到废纸篓 | `Delete`（首次使用会提示） |
+
+多页 PDF 可点击页码，或选择「浏览 → 跳转到页面…」。
 
 ## 从源码构建
 

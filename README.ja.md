@@ -2,9 +2,9 @@
 
 **軽量で使いやすい、Mac ネイティブ画像ビューア。**
 
-画像を開いて、矢印キーで同じフォルダ内を閲覧。よく使う操作もすぐ手元に。
+画像やフォルダを開いて、矢印キーで画像を閲覧。よく使う操作もすぐ手元に。
 
-**LumaView 1.3.5 をダウンロード** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.5/LumaView-1.3.5-arm64.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.5/LumaView-1.3.5-x86_64.dmg) · [公式サイト](https://ixiehao.github.io/LumaView/ja/) · [English](README.md) · [简体中文](README.zh-CN.md) · [変更履歴](CHANGELOG.md)
+**LumaView 1.3.6 をダウンロード** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.6/LumaView-1.3.6-arm64.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.6/LumaView-1.3.6-x86_64.dmg) · [公式サイト](https://ixiehao.github.io/LumaView/ja/) · [English](README.md) · [简体中文](README.zh-CN.md) · [変更履歴](CHANGELOG.md)
 
 macOS 12 以降 · Apple Silicon / Intel 別のインストーラ · 各約 2 MB
 
@@ -18,7 +18,7 @@ Apple メニュー → **「この Mac について」**で確認できます。
 
 ## 主な機能
 
-- **フォルダ内を閲覧** — Finder から開く、ファイルを選ぶ、またはドラッグ＆ドロップ。`←` / `→` で前後の画像に移動できます。
+- **フォルダ内を閲覧** — Finder から開く、ファイルやフォルダを選ぶ、またはドラッグ＆ドロップ。`←` / `→` で前後の画像に移動できます。
 - **細部を確認** — ウインドウに合わせる、拡大・縮小、パン、回転、プリント、埋め込み EXIF の表示に対応します。
 - **アニメーションと PDF** — GIF とアニメーション WebP を再生。PDF は `↑` / `↓` でページをめくり、読んでいた位置を保持します。
 - **画像を比較** — 複数のウインドウを開き、それぞれの拡大率と閲覧位置を保持できます。
@@ -35,13 +35,15 @@ Apple メニュー → **「この Mac について」**で確認できます。
 
 ## インストール
 
-1. [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.5/LumaView-1.3.5-arm64.dmg)または [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.5/LumaView-1.3.5-x86_64.dmg)の DMG をダウンロードします。
+1. [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.6/LumaView-1.3.6-arm64.dmg)または [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.6/LumaView-1.3.6-x86_64.dmg)の DMG をダウンロードします。
 2. 開いた DMG から **LumaView.app** を **アプリケーション** フォルダへドラッグします。
 3. 「アプリケーション」から LumaView を開きます。画像を直接開く場合は、Finder で画像を右クリックし、「このアプリケーションで開く」→ **LumaView** を選びます。
 
 手動で確認するには「ヘルプ → アップデートを確認…」を選びます。新しいバージョンを表示すると、ウインドウを開いたままリリースページに移動できます。アプリを置き換える前に `⌘Q` で終了するか、確認ダイアログの「ダウンロードへ進んで終了」を選んでください。
 
 ### 初回起動がブロックされる場合
+
+アプリは ad-hoc 署名で配布しており、Apple の公証は受けていません。
 
 macOS のバージョンにより、開発元を確認できない、または悪質なソフトウェアかどうか Apple で確認できない、という内容の警告が表示されることがあります。本プロジェクトの GitHub Releases または開発者が提供したテスト版から入手したことを確認したうえで、次の手順で開いてください。
 
@@ -68,9 +70,10 @@ DMG はインストーラです。DMG を取り出しても LumaView や画像�
 
 | 操作 | ショートカット |
 | --- | --- |
-| ファイルを開く | `⌘ O` |
+| ファイルやフォルダを開く | `⌘ O` |
 | 新規ウインドウで開く | `⌘ ⇧ O` |
 | PDF の前 / 次のページ | `↑` / `↓` |
+| 画像情報を表示 | `⌘ I` |
 | ファイル情報を常に表示 | `⌃ ⌘ I` |
 | 前の画像 / 次の画像 | `←` / `→` |
 | 拡大 / 縮小 | `⌘ +` / `⌘ -` |
@@ -78,6 +81,8 @@ DMG はインストーラです。DMG を取り出しても LumaView や画像�
 | 左 / 右に回転 | `⌘ [` / `⌘ ]` |
 | 現在の画像をプリント | `⌘ P` |
 | 現在のファイルをゴミ箱に移動 | `Delete`（初回は確認あり） |
+
+複数ページの PDF は、ページ番号をクリックするか、「ブラウズ → ページに移動…」を選べます。
 
 ## ソースからビルド
 
