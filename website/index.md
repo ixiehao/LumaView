@@ -20,7 +20,9 @@ Side-by-side comparison
 
 Each image has its own window, zoom, and browsing position. Arrange windows side by side to compare details at a glance.
 
-![Nine native LumaView image windows arranged in a grid for side-by-side comparison](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow.png?v=20261016-windows-9grid)
+![Four overlapping LumaView windows with a woodblock wave, plum blossoms, water lilies, and wheatstacks](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow-gallery.webp)
+
+[Artwork sources](https://github.com/ixiehao/LumaView/blob/main/website/THIRD-PARTY-NOTICES.md#multi-window-artwork)
 
 Everyday viewing
 

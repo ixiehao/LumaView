@@ -20,7 +20,9 @@ macOS 12 이상 · Apple Silicon / Intel · 설치 파일 각각 약 2 MB
 
 이미지마다 별도의 윈도우가 열리며 확대 비율과 탐색 위치도 따로 유지됩니다. 윈도우를 나란히 배치해 세부 내용을 비교하세요.
 
-![이미지를 나란히 비교할 수 있도록 격자로 배치한 9개의 LumaView 네이티브 윈도우.](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow.png?v=20261016-windows-9grid)
+![파도 판화, 매화, 수련, 밀 더미를 보여 주는 네 개의 LumaView 윈도우가 겹쳐 있습니다.](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow-gallery.webp)
+
+[작품 출처](https://github.com/ixiehao/LumaView/blob/main/website/THIRD-PARTY-NOTICES.md#multi-window-artwork)
 
 일상 속 이미지 보기
 

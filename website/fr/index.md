@@ -20,7 +20,9 @@ Comparer plusieurs images
 
 Chaque image a sa propre fenêtre, son zoom et sa position de lecture. Placez les fenêtres côte à côte pour comparer les détails.
 
-![Neuf fenêtres natives de LumaView disposées en grille pour comparer plusieurs images.](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow.png?v=20261016-windows-9grid)
+![Quatre fenêtres LumaView superposées montrent une estampe de vague, des fleurs de prunier, des nymphéas et des meules de blé.](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow-gallery.webp)
+
+[Sources des œuvres](https://github.com/ixiehao/LumaView/blob/main/website/THIRD-PARTY-NOTICES.md#multi-window-artwork)
 
 Voir ses images au quotidien
 

@@ -192,7 +192,9 @@ h2 {
 .multiwindow-copy .section-heading { margin-bottom: 26px; }
 .multiwindow-lede { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.8; }
 .multiwindow-shot { margin: 0; }
-.multiwindow-shot img { border-radius: 18px; }
+.multiwindow-shot img { height: auto; border-radius: 18px; }
+.multiwindow-shot figcaption { margin-top: 8px; color: var(--quiet); font-size: 12px; text-align: right; }
+.multiwindow-shot figcaption a { text-decoration: underline; text-underline-offset: 0.2em; }
 
 .download { padding-bottom: 48px; }
 .download-card {

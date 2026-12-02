@@ -20,7 +20,9 @@ Varias imágenes a la vez
 
 Cada imagen tiene su propia ventana, nivel de zoom y posición de lectura. Coloca las ventanas una junto a otra para comparar los detalles.
 
-![Nueve ventanas nativas de LumaView dispuestas en una cuadrícula para comparar imágenes.](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow.png?v=20261016-windows-9grid)
+![Cuatro ventanas superpuestas de LumaView muestran una estampa de una ola, flores de ciruelo, nenúfares y almiares.](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow-gallery.webp)
+
+[Fuentes de las obras](https://github.com/ixiehao/LumaView/blob/main/website/THIRD-PARTY-NOTICES.md#multi-window-artwork)
 
 Para ver imágenes cada día
 

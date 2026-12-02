@@ -20,7 +20,9 @@ macOS 12+ · Apple Silicon / Intel · 每个安装包约 2 MB
 
 每张图片独立成窗，各自保留缩放与浏览进度。把窗口并排摆好，同时比较细节。
 
-![九个 LumaView 原生图片窗口以网格并排显示，方便多图对比](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow.png?v=20261016-windows-9grid)
+![四个层叠的 LumaView 窗口，分别显示海浪版画、梅花、睡莲和麦垛](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow-gallery.webp)
+
+[作品来源](https://github.com/ixiehao/LumaView/blob/main/website/THIRD-PARTY-NOTICES.md#multi-window-artwork)
 
 日常看图
 

@@ -20,7 +20,9 @@ macOS 12+ · Apple Silicon / Intel · около 2 МБ каждый устан�
 
 У каждого изображения — своё окно, масштаб и позиция просмотра. Расположите окна рядом, чтобы сравнить детали.
 
-![Девять нативных окон LumaView расположены сеткой для сравнения изображений.](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow.png?v=20261016-windows-9grid)
+![Четыре окна LumaView наложены друг на друга. В них видны гравюра с волной, цветущая слива, кувшинки и стога.](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow-gallery.webp)
+
+[Источники произведений](https://github.com/ixiehao/LumaView/blob/main/website/THIRD-PARTY-NOTICES.md#multi-window-artwork)
 
 Просмотр на каждый день
 

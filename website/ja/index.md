@@ -20,7 +20,9 @@ macOS 12 以降 · Apple Silicon / Intel · インストーラ各約 2 MB
 
 画像ごとにウインドウが開き、拡大率や閲覧位置も個別に保たれます。並べて表示すれば、細部を見比べられます。
 
-![比較しやすいよう、9個の LumaView ネイティブ画像ウインドウをグリッド表示](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow.png?v=20261016-windows-9grid)
+![波の浮世絵、梅の花、睡蓮、積みわらを表示した4つのLumaViewウインドウが重なっている](https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow-gallery.webp)
+
+[作品の出典](https://github.com/ixiehao/LumaView/blob/main/website/THIRD-PARTY-NOTICES.md#multi-window-artwork)
 
 日常の画像閲覧
 
