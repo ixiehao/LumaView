@@ -27,7 +27,7 @@
 "menu.browse" = "Navegación";
 "menu.image" = "Imagen";
 "menu.more" = "Más acciones";
-"menu.openImage" = "Abrir archivo…";
+"menu.openImage" = "Abrir un archivo o una carpeta…";
 "menu.printImage" = "Imprimir imagen…";
 "menu.reveal" = "Mostrar en el Finder";
 "system.menu.file" = "Archivo";
@@ -35,8 +35,8 @@
 "system.menu.view" = "Visualización";
 "system.menu.window" = "Ventana";
 "system.menu.help" = "Ayuda";
-"button.openImage" = "Abrir archivo";
-"dialog.openImage.title" = "Abrir archivo";
+"button.openImage" = "Abrir archivo o carpeta";
+"dialog.openImage.title" = "Abrir archivo o carpeta";
 "dialog.openImage.action" = "Abrir";
 "error.emptyFolder" = "Esta carpeta no contiene imágenes compatibles.";
 "error.unsupportedFormat" = "Formato de imagen no compatible.";
@@ -59,7 +59,7 @@
 "command.fit" = "Ajustar a la ventana";
 "command.rotateLeft" = "Girar a la izquierda";
 "command.rotateRight" = "Girar a la derecha";
-"canvas.drop" = "Abre un archivo o arrástralo aquí.";
+"canvas.drop" = "Abre un archivo o una carpeta o arrástralos aquí.";
 "canvas.noPreview" = "No se puede previsualizar esta imagen.";
 "metadata.title" = "Información de la imagen";
 "metadata.fileSection" = "Archivo";
@@ -167,3 +167,13 @@
 
 "update.downloadUnavailable" = "No se ha podido abrir la página de descarga. LumaView seguirá abierto. Vuelve a intentarlo.";
 "language.followSystem" = "Seguir el sistema";
+
+"menu.openNewWindowsTitle" = "Abrir en ventanas nuevas";
+"status.indexingFolder" = "Buscando imágenes en esta carpeta…";
+"command.showInformation" = "Mostrar información de la imagen";
+"pdf.goToPage" = "Ir a la página…";
+"pdf.goToPageTitle" = "Ir a la página";
+"pdf.enterPage" = "Introduce un número de página del 1 al %d.";
+"pdf.pageNumber" = "Número de página";
+"pdf.go" = "Ir";
+"update.viewVersion" = "Ver versión";

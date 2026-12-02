@@ -27,7 +27,7 @@
 "menu.browse" = "탐색";
 "menu.image" = "이미지";
 "menu.more" = "추가 작업";
-"menu.openImage" = "파일 열기…";
+"menu.openImage" = "파일 또는 폴더 열기…";
 "menu.printImage" = "이미지 프린트…";
 "menu.reveal" = "Finder에서 보기";
 "system.menu.file" = "파일";
@@ -35,8 +35,8 @@
 "system.menu.view" = "보기";
 "system.menu.window" = "윈도우";
 "system.menu.help" = "도움말";
-"button.openImage" = "파일 열기";
-"dialog.openImage.title" = "파일 열기";
+"button.openImage" = "파일 또는 폴더 열기";
+"dialog.openImage.title" = "파일 또는 폴더 열기";
 "dialog.openImage.action" = "열기";
 "error.emptyFolder" = "이 폴더에 지원되는 이미지가 없습니다.";
 "error.unsupportedFormat" = "지원되지 않는 이미지 포맷입니다.";
@@ -59,7 +59,7 @@
 "command.fit" = "윈도우에 맞추기";
 "command.rotateLeft" = "왼쪽으로 회전";
 "command.rotateRight" = "오른쪽으로 회전";
-"canvas.drop" = "파일을 열거나 여기로 드래그하십시오.";
+"canvas.drop" = "파일이나 폴더를 열거나 여기로 드래그하세요.";
 "canvas.noPreview" = "이 이미지를 미리 볼 수 없습니다.";
 "metadata.title" = "이미지 정보";
 "metadata.fileSection" = "파일";
@@ -167,3 +167,13 @@
 
 "update.downloadUnavailable" = "다운로드 페이지를 열 수 없습니다. LumaView는 종료되지 않습니다. 다시 시도해 주세요.";
 "language.followSystem" = "시스템 설정 따르기";
+
+"menu.openNewWindowsTitle" = "새 윈도우에서 열기";
+"status.indexingFolder" = "폴더에서 이미지 찾는 중…";
+"command.showInformation" = "이미지 정보 보기";
+"pdf.goToPage" = "페이지로 이동…";
+"pdf.goToPageTitle" = "페이지로 이동";
+"pdf.enterPage" = "1~%d 사이의 페이지 번호를 입력하세요.";
+"pdf.pageNumber" = "페이지 번호";
+"pdf.go" = "이동";
+"update.viewVersion" = "새 버전 보기";

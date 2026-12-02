@@ -81,13 +81,13 @@ final class LumaViewLaunchTests: XCTestCase {
     @MainActor
     func testLaunchExposesAccessiblePrimaryControls() throws {
         let app = launchApp()
-        XCTAssertTrue(app.buttons["Open file"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Open file or folder"].waitForExistence(timeout: 5))
     }
 
     @MainActor
     func testOpenShortcutWorksAfterTheLastDocumentWindowCloses() throws {
         let app = launchApp()
-        XCTAssertTrue(app.buttons["Open file"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Open file or folder"].waitForExistence(timeout: 5))
         app.typeKey("w", modifierFlags: .command)
         app.typeKey("o", modifierFlags: .command)
 
@@ -104,6 +104,38 @@ final class LumaViewLaunchTests: XCTestCase {
         panel.buttons["CancelButton"].click()
         let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: panel)
         XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 5), .completed)
+    }
+
+    @MainActor
+    func testOpenPanelCanStartBrowsingASelectedFolder() throws {
+        let folder = fixtureDirectory.appendingPathComponent("Image Collection", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try makePNG(at: folder.appendingPathComponent("Photo10.png"), width: 320, height: 240)
+        try makePNG(at: folder.appendingPathComponent("Photo2.png"), width: 320, height: 240)
+        let app = launchApp(opening: fixtureDirectory.appendingPathComponent("01-first.png"))
+        app.typeKey("o", modifierFlags: .command)
+        let dialog = app.dialogs["open-panel"]
+        let window = app.windows["open-panel"]
+        let presented = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            dialog.exists || window.exists
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [presented], timeout: 5), .completed, app.debugDescription)
+        let panel = dialog.exists ? dialog : window
+        // List view keeps a fixture nested in the temporary directory visible.
+        panel.typeKey("2", modifierFlags: .command)
+        let directory = panel.descendants(matching: .any).matching(NSPredicate(
+            format: "label == %@ OR title == %@ OR value == %@",
+            folder.lastPathComponent, folder.lastPathComponent, folder.lastPathComponent
+        )).firstMatch
+        XCTAssertTrue(directory.waitForExistence(timeout: 5))
+        XCTAssertTrue(directory.isHittable, "The fixture folder must be visible in the open panel")
+        directory.click()
+        let open = panel.buttons["OKButton"]
+        XCTAssertTrue(open.isEnabled)
+        open.click()
+        XCTAssertTrue(canvas(in: app, named: "Photo2.png").waitForExistence(timeout: 8))
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(canvas(in: app, named: "Photo10.png").waitForExistence(timeout: 8))
     }
 
     @MainActor
@@ -225,9 +257,58 @@ final class LumaViewLaunchTests: XCTestCase {
         expectCanvasAspect(canvas(in: app, named: pdf.lastPathComponent), ratio: 1.5)
         XCTAssertFalse(app.buttons["pdf.nextPage"].exists)
         XCTAssertFalse(app.buttons["pdf.previousPage"].exists)
+        XCTAssertFalse(app.buttons["pdf.pagePosition"].exists)
         app.menuBars.menuBarItems["File"].click()
         XCTAssertTrue(app.menuItems["Print Current Page…"].exists)
         app.typeKey(.escape, modifierFlags: [])
+    }
+
+    @MainActor
+    func testPDFPagePickerValidatesInputAndKeepsCancelOnTheCurrentPage() throws {
+        let pdf = fixtureDirectory.appendingPathComponent("pages.pdf")
+        try makePDF(at: pdf, pageSizes: Array(repeating: CGSize(width: 600, height: 400), count: 4))
+        let app = launchApp(opening: pdf)
+        app.typeKey("i", modifierFlags: [.command, .control])
+        let rendered = canvas(in: app, named: pdf.lastPathComponent)
+        expect(rendered, accessibilityLabelContaining: "Page 1 of 4")
+
+        let position = app.buttons["pdf.pagePosition"]
+        XCTAssertTrue(position.waitForExistence(timeout: 5))
+        position.click()
+        let number = app.textFields.matching(NSPredicate(
+            format: "identifier == %@ OR label == %@", "pdf.goToPage.number", "Page number"
+        )).firstMatch
+        XCTAssertTrue(number.waitForExistence(timeout: 5), app.debugDescription)
+        let go = app.buttons["Go"]
+        XCTAssertFalse(go.isEnabled)
+        number.typeText("9")
+        XCTAssertFalse(go.isEnabled)
+        number.typeKey("a", modifierFlags: .command)
+        number.typeText("4")
+        XCTAssertTrue(go.isEnabled)
+        go.click()
+        expect(rendered, accessibilityLabelContaining: "Page 4 of 4")
+
+        let browse = app.menuBars.menuBarItems["Browse"]
+        browse.click()
+        let goToPage = browse.descendants(matching: .menuItem).matching(NSPredicate(format: "title == %@", "Go to Page…")).firstMatch
+        XCTAssertTrue(goToPage.exists)
+        goToPage.click()
+        XCTAssertTrue(number.waitForExistence(timeout: 5))
+        number.typeText("1")
+        number.typeKey(.escape, modifierFlags: [])
+        XCTAssertFalse(number.exists)
+        expect(rendered, accessibilityLabelContaining: "Page 4 of 4")
+    }
+
+    @MainActor
+    func testCommandIOpensInformationForTheCurrentImage() throws {
+        let file = fixtureDirectory.appendingPathComponent("03-toolbar.png")
+        let app = launchApp(opening: file, legacyInformationAnchor: true)
+        app.typeKey("i", modifierFlags: .command)
+        let inspector = app.popovers.firstMatch
+        XCTAssertTrue(inspector.waitForExistence(timeout: 5))
+        expectInspector(inspector, toShow: file.lastPathComponent)
     }
 
     private func makePDF(at url: URL, pageSizes: [CGSize]) throws {

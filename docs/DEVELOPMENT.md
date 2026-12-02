@@ -23,11 +23,13 @@ From the repository root:
 ./Scripts/validate-project.sh
 ```
 
-This runs core/UI tests in one XCTest session, then builds a release application. `LUMAVIEW_ARCH=arm64` or `x86_64` selects a native architecture gate and a single-architecture Release; the default `universal` still verifies both slices. CI defines separate native Apple Silicon and Intel jobs. `LUMAVIEW_TEST_SCOPE=core` avoids desktop interaction. UI tests require an interactive macOS session. For the optional generated-image stress gate:
+This runs core/UI tests in one XCTest session, then builds a release application. `LUMAVIEW_ARCH=arm64` or `x86_64` selects a native architecture gate and a single-architecture Release; the default `universal` still verifies both slices. CI defines separate native Apple Silicon and Intel jobs. `LUMAVIEW_TEST_SCOPE=core` avoids desktop interaction. UI tests require an interactive macOS session. To append the optional command-line decode, navigation and cache stress harness:
 
 ```sh
 LUMAVIEW_RUN_STRESS_TEST=1 ./Scripts/validate-project.sh
 ```
+
+For real AppKit window timing, state and memory, run the [manual 5K window check](PERFORMANCE_BASELINE.md#manual-5k-window-check).
 
 Failed GitHub CI runs retain an `LumaView-test-results` artifact for seven days. Open its `.xcresult` in Xcode to inspect assertions, accessibility snapshots and generated-fixture screenshots. To retain a local result bundle, set `LUMAVIEW_TEST_RESULT_PATH` to a new absolute `.xcresult` path outside the temporary build directory; Xcode requires that destination not to exist yet.
 
@@ -41,7 +43,7 @@ Follow [QA](QA.md) for browsing, unsupported files, large images, navigation and
 
 The app supports English (`en`), Simplified Chinese (`zh-Hans`), French (`fr`), Russian (`ru`), Spanish (`es`), Japanese (`ja`) and Korean (`ko`). `AppLanguage.menuOrder` is shared by the native language menu and Settings: Follow System comes first, then the seven languages with English first. The existing automatic preference remains the default; it follows the system language preference order and falls back to English.
 
-Help always retains Check for Updates. When an update is available, a separate View Version action opens the release page without quitting or closing document windows. Download and Quit remains an explicitly labelled action in the update dialog, banner and Settings. About links to the website edition matching the resolved application language.
+Help always retains Check for Updates. When an update is available, View Version opens the release page while keeping document windows open. The automatic notice and the manual update dialog offer View Version as their primary action. The manual dialog and Settings offer Download and Quit as a separate action. About links to the website edition matching the resolved application language.
 
 Each language needs a real `.lproj/Localizable.strings` resource registered in the Xcode variant group and `knownRegions`. Keep key sets and format placeholders identical, use native language names in the selector, and verify actual toolbar/menu labels in the built app. Core tests also check region matching and repeated menu language changes.
 
@@ -49,9 +51,9 @@ SwiftUI owns command creation, including the full-screen command for AppKit view
 
 ## PDF pages
 
-Multi-page support is recorded under **Unreleased** in the changelog. File navigation remains Left / Right; PDF page navigation uses the bottom page controls or Up / Down. Page Up / Page Down (Fn-Up / Fn-Down on compact Mac keyboards) remain available through the Browse menu. `LumaDocumentWindow.sendEvent` handles physical page-key codes only for its own key window with a multi-page PDF, outside text/control focus, sheets and modal dialogs. This replaces the unreliable Monterey SwiftUI HUD shortcuts without an application-wide event monitor. Boundary presses are consumed so they do not pan the canvas. Single-page PDFs and images do not show the extra controls. Printing exports only the selected PDF page through the existing native print panel.
+Left / Right navigate between files. For a multi-page PDF, use the bottom page controls, Up / Down or Page Up / Page Down (Fn-Up / Fn-Down on compact Mac keyboards). Click the page number or choose **Browse → Go to Page…** to open the native page picker. `LumaDocumentWindow.sendEvent` handles physical page-key codes only for its own key window, outside text/control focus, sheets and modal dialogs. Boundary presses are consumed so they do not pan the canvas. The extra controls appear for multi-page PDFs. Printing uses the current page.
 
-Core Graphics reads the page count, crop box and intrinsic rotation on the bounded metadata queue. Page selection belongs to each window and resets fit/rotation. Every selection advances the generation used to reject stale render, inspector and print results. Render and metadata cache keys include the file fingerprint and zero-based page index; global memory budgets are unchanged. Only page zero may reuse the adjacent-file preview.
+Core Graphics reads the page count, crop box and intrinsic rotation on the bounded metadata queue. Page selection belongs to each window and preserves the viewport when moving within a PDF. Every selection advances the generation used to reject stale render, inspector and print results. Render and metadata cache keys include the file fingerprint and zero-based page index; global memory budgets are unchanged. Only page zero may reuse the adjacent-file preview.
 
 Each window also remembers the last-read page of up to 128 PDFs by canonical file URL. Returning to a file restores that page at fit zoom; page records are updated synchronously so a quick file switch cannot lose progress. Only URLs and nonzero page indices are stored, with least-recently-used eviction. This memory disappears with the window; it does not persist across relaunches or retain document bitmaps. If a PDF loses pages, metadata validation clamps the saved index to its last remaining page through the normal selection pipeline.
 

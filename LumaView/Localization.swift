@@ -18,13 +18,14 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     static var menuOrder: [Self] { [.automatic] + allCases.filter { $0 != .automatic } }
 
     static let requiredLocalizationKeys = [
-        "button.downloadAndQuit", "update.quitHint", "update.downloadUnavailable",
+        "button.downloadAndQuit", "update.quitHint", "update.downloadUnavailable", "update.viewVersion",
         "menu.moveToTrash", "button.cancel", "trash.confirmTitle", "trash.confirmMessage", "trash.failed",
-        "menu.openNewWindows", "menu.keepStatusVisible", "preview.passwordRequired", "preview.fileTooLarge", "preview.unreadable", "preview.cannotDecode", "update.checking", "update.later", "defaults.otherCopy",
+        "menu.openNewWindows", "menu.openNewWindowsTitle", "menu.keepStatusVisible", "preview.passwordRequired", "preview.fileTooLarge", "preview.unreadable", "preview.cannotDecode", "update.checking", "update.later", "defaults.otherCopy",
         "settings.general", "settings.defaultApplications", "defaults.description", "defaults.format", "defaults.extensions",
         "defaults.currentApplication", "defaults.none", "defaults.selectImages", "defaults.clear", "defaults.apply",
         "defaults.installFirst", "defaults.applied", "defaults.failed", "defaults.cancelled", "defaults.finderHint",
         "pdf.previousPage", "pdf.nextPage", "pdf.pagePosition", "pdf.printPage", "metadata.page", "metadata.pageSize",
+        "pdf.goToPage", "pdf.goToPageTitle", "pdf.enterPage", "pdf.pageNumber", "pdf.go",
         "app.appearance", "app.language", "language.automatic", "language.followSystem", "appearance.light", "appearance.dark",
         "settings.title", "settings.interface", "settings.updates", "settings.currentVersion", "settings.updatePrivacy",
         "about.menu", "about.description", "about.developer", "about.project", "about.feedback", "about.privacy", "about.license",
@@ -38,9 +39,9 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
         "system.item.enterFullScreen", "system.item.exitFullScreen", "system.item.showToolbar", "system.item.hideToolbar", "system.item.customizeToolbar", "system.item.minimize", "system.item.zoom", "system.item.bringAllToFront", "system.item.help",
         "button.openImage",
         "dialog.openImage.title", "dialog.openImage.action",
-        "error.emptyFolder", "error.unsupportedFormat", "error.noPrintSelection", "error.printPreparation", "status.preparingPrint",
+        "error.emptyFolder", "error.unsupportedFormat", "error.noPrintSelection", "error.printPreparation", "status.preparingPrint", "status.indexingFolder",
         "toolbar.previous", "toolbar.next", "toolbar.zoomOut", "toolbar.fit", "toolbar.zoomIn", "toolbar.rotateLeft", "toolbar.rotateRight", "toolbar.info", "toolbar.print",
-        "command.previous", "command.next", "command.zoomIn", "command.zoomOut", "command.fit", "command.rotateLeft", "command.rotateRight",
+        "command.previous", "command.next", "command.zoomIn", "command.zoomOut", "command.fit", "command.rotateLeft", "command.rotateRight", "command.showInformation",
         "canvas.drop", "canvas.noPreview",
         "metadata.title", "metadata.fileSection", "metadata.exifSection", "metadata.name", "metadata.format", "metadata.dimensions", "metadata.fileSize", "metadata.capturedAt", "metadata.camera", "metadata.lens", "metadata.exposure", "metadata.aperture", "metadata.iso", "metadata.focalLength", "metadata.noExif"
     ]

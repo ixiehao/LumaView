@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 /// Page keys belong to this document, not to a SwiftUI scene or a global
 /// event monitor. Monterey does not reliably register shortcuts on the HUD.
@@ -63,6 +64,44 @@ class LumaDocumentWindow: NSWindow {
             alert.informativeText = error.localizedDescription
             alert.addButton(withTitle: l.text("button.ok"))
             presentTrashAlert(alert) { _ in }
+        }
+    }
+
+    func showPDFPagePicker(_ l: L10n) {
+        guard attachedSheet == nil, NSApp?.modalWindow == nil,
+              let browser, browser.hasMultiplePDFPages else { return }
+        let generation = browser.selectionGeneration
+        let count = browser.pdfPageCount
+        let alert = NSAlert()
+        alert.messageText = l.text("pdf.goToPageTitle")
+        alert.informativeText = l.text("pdf.enterPage", count)
+
+        let pageField = NSTextField(frame: NSRect(x: 0, y: 0, width: 210, height: 24))
+        pageField.placeholderString = String(browser.pdfPageIndex + 1)
+        pageField.setAccessibilityLabel(l.text("pdf.pageNumber"))
+        pageField.setAccessibilityIdentifier("pdf.goToPage.number")
+        alert.accessoryView = pageField
+
+        let go = alert.addButton(withTitle: l.text("pdf.go"))
+        go.isEnabled = false
+        alert.addButton(withTitle: l.text("button.cancel")).keyEquivalent = "\u{1b}"
+        alert.layout()
+        alert.window.initialFirstResponder = pageField
+
+        let enteredPageIndex = { () -> Int? in
+            let text = pageField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                .precomposedStringWithCompatibilityMapping
+            guard let page = Int(text), (1...count).contains(page) else { return nil }
+            return page - 1
+        }
+        let textChanges = NotificationCenter.default.publisher(for: NSControl.textDidChangeNotification, object: pageField)
+            .sink { _ in go.isEnabled = enteredPageIndex() != nil }
+        alert.beginSheetModal(for: self) { [weak browser] response in
+            textChanges.cancel()
+            guard response == .alertFirstButtonReturn,
+                  let browser, browser.selectionGeneration == generation,
+                  let index = enteredPageIndex() else { return }
+            browser.selectPDFPage(index)
         }
     }
 

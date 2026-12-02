@@ -27,7 +27,7 @@
 "menu.browse" = "ブラウズ";
 "menu.image" = "画像";
 "menu.more" = "その他の操作";
-"menu.openImage" = "ファイルを開く…";
+"menu.openImage" = "ファイルまたはフォルダを開く…";
 "menu.printImage" = "画像をプリント…";
 "menu.reveal" = "Finderで表示";
 "system.menu.file" = "ファイル";
@@ -35,8 +35,8 @@
 "system.menu.view" = "表示";
 "system.menu.window" = "ウインドウ";
 "system.menu.help" = "ヘルプ";
-"button.openImage" = "ファイルを開く";
-"dialog.openImage.title" = "ファイルを開く";
+"button.openImage" = "ファイルまたはフォルダを開く";
+"dialog.openImage.title" = "ファイルまたはフォルダを開く";
 "dialog.openImage.action" = "開く";
 "error.emptyFolder" = "このフォルダには表示できる画像がありません。";
 "error.unsupportedFormat" = "この画像形式には対応していません。";
@@ -59,7 +59,7 @@
 "command.fit" = "画像をウインドウに合わせる";
 "command.rotateLeft" = "左に回転";
 "command.rotateRight" = "右に回転";
-"canvas.drop" = "ファイルを開くか、ここにドラッグしてください。";
+"canvas.drop" = "ファイルやフォルダを開くか、ここにドラッグしてください。";
 "canvas.noPreview" = "この画像はプレビューできません。";
 "metadata.title" = "画像情報";
 "metadata.fileSection" = "ファイル";
@@ -167,3 +167,13 @@
 
 "update.downloadUnavailable" = "ダウンロードページを開けませんでした。LumaView は終了しません。もう一度お試しください。";
 "language.followSystem" = "システムに従う";
+
+"menu.openNewWindowsTitle" = "新規ウインドウで開く";
+"status.indexingFolder" = "フォルダ内の画像を検索中…";
+"command.showInformation" = "画像情報を表示";
+"pdf.goToPage" = "ページに移動…";
+"pdf.goToPageTitle" = "ページに移動";
+"pdf.enterPage" = "1〜%d のページ番号を入力してください。";
+"pdf.pageNumber" = "ページ番号";
+"pdf.go" = "移動";
+"update.viewVersion" = "新バージョンを表示";

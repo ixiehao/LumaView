@@ -610,12 +610,14 @@ fileprivate enum ViewerCommand {
     case next
     case previousPage
     case nextPage
+    case goToPage
     case zoomOut
     case fit
     case zoomIn
     case rotateLeft
     case rotateRight
     case revealInFinder
+    case showInformation
     case moveToTrash
     case print
 }
@@ -723,7 +725,8 @@ final class LumaViewWindowRegistry: ObservableObject {
     fileprivate func perform(_ command: ViewerCommand, localization: L10n) {
         guard canPerform(command) else { return }
         if case .openInNewWindow = command {
-            openDocumentWindows(for: ImageBrowserStore.chooseImageURLs(localization, multiple: true))
+            let directory = commandDocumentController?.browser.folderURL
+            openDocumentWindows(for: ImageBrowserStore.chooseImageURLs(localization, multiple: true, directory: directory))
             return
         }
         if case .open = command, commandDocumentController == nil {
@@ -838,7 +841,8 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
             rootView: ContentView(
                 browser: browser,
                 updateChecker: updateChecker,
-                windowAccessibilityIdentifier: documentURL?.lastPathComponent
+                windowAccessibilityIdentifier: documentURL?.lastPathComponent,
+                showPDFPagePicker: { [weak window] l in window?.showPDFPagePicker(l) }
             )
         )
 
@@ -926,7 +930,7 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
     }
 
     var canBecomeDocumentWindow: Bool {
-        documentURL == nil && browser.selectedURL == nil
+        documentURL == nil && browser.selectedURL == nil && !browser.isScanning
     }
 
     func adopt(documentURL: URL) {
@@ -971,8 +975,10 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
             return browser.hasPreviousPage
         case .nextPage:
             return browser.hasNextPage
+        case .goToPage:
+            return browser.hasMultiplePDFPages
         case .zoomOut, .fit, .zoomIn, .rotateLeft, .rotateRight,
-             .revealInFinder, .toggleStatus:
+             .revealInFinder, .showInformation, .toggleStatus:
             return browser.selectedURL != nil
         case .print:
             return browser.selectedURL != nil && !browser.isPreparingPrint
@@ -987,7 +993,9 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
         case .open:
             browser.chooseImage(localization)
         case .openInNewWindow:
-            LumaViewWindowRegistry.shared.openDocumentWindows(for: ImageBrowserStore.chooseImageURLs(localization, multiple: true))
+            LumaViewWindowRegistry.shared.openDocumentWindows(for: ImageBrowserStore.chooseImageURLs(
+                localization, multiple: true, directory: browser.folderURL
+            ))
         case .toggleStatus:
             browser.keepsStatusVisible.toggle()
         case .toggleFullScreen:
@@ -1000,6 +1008,10 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
             browser.previousPage()
         case .nextPage:
             browser.nextPage()
+        case .goToPage:
+            DispatchQueue.main.async { [weak documentWindow = window as? LumaDocumentWindow] in
+                documentWindow?.showPDFPagePicker(localization)
+            }
         case .zoomOut:
             browser.zoomOut()
         case .fit:
@@ -1012,6 +1024,8 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
             browser.rotate(by: 90)
         case .revealInFinder:
             browser.revealInFinder()
+        case .showInformation:
+            showInformationPopover(from: nil, behavior: .semitransient)
         case .print:
             browser.printSelectedImage(from: window)
         case .moveToTrash:
@@ -1239,12 +1253,15 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
     @objc private func rotateLeftToolbarAction(_ sender: Any?) { perform(.rotateLeft, localization: Self.currentLocalization) }
     @objc private func rotateRightToolbarAction(_ sender: Any?) { perform(.rotateRight, localization: Self.currentLocalization) }
     @objc private func informationToolbarAction(_ sender: Any?) {
+        showInformationPopover(from: sender as? NSView)
+    }
+
+    private func showInformationPopover(from anchor: NSView?, behavior: NSPopover.Behavior = .transient) {
         guard let selectedURL = browser.selectedURL else { return }
         dismissInformationPopover()
         informationRequestedURL = selectedURL
         let pageIndex = browser.pdfPageIndex
         let selectionGeneration = browser.selectionGeneration
-        let anchor = sender as? NSView
         let operation = BlockOperation()
         operation.addExecutionBlock { [weak self, weak anchor, weak operation] in
             guard let operation, !operation.isCancelled else { return }
@@ -1261,7 +1278,7 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
                           self.window?.isVisible == true else { return }
                     self.informationOperation = nil
                     self.informationRequestedURL = nil
-                    self.presentInformationPopover(information, for: selectedURL, anchor: anchor)
+                    self.presentInformationPopover(information, for: selectedURL, anchor: anchor, behavior: behavior)
                 }
             }
             // Scheduling a block does not wake an otherwise idle run loop.
@@ -1284,10 +1301,12 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
         informationPopoverDocumentURL = nil
     }
 
-    private func presentInformationPopover(_ information: ImageInformation, for documentURL: URL, anchor: NSView?) {
+    private func presentInformationPopover(
+        _ information: ImageInformation, for documentURL: URL, anchor: NSView?, behavior: NSPopover.Behavior
+    ) {
         guard let fallbackAnchor = window?.contentView else { return }
         let popover = NSPopover()
-        popover.behavior = .transient
+        popover.behavior = behavior
         popover.animates = true
         let controller = NSHostingController(
             rootView: ImageInformationInspector(information: information, l: Self.currentLocalization)
@@ -1301,7 +1320,8 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
         useToolbarAnchor = ProcessInfo.processInfo.environment["LUMAVIEW_TEST_LEGACY_POPOVER"] != "1"
         #endif
         if #available(macOS 14.0, *), useToolbarAnchor,
-           let item = window?.toolbar?.items.first(where: { $0.itemIdentifier == LumaViewToolbarIdentifier.information }) {
+           let toolbar = window?.toolbar, toolbar.isVisible,
+           let item = toolbar.items.first(where: { $0.itemIdentifier == LumaViewToolbarIdentifier.information }) {
             // AppKit handles both the visible item and its overflow affordance.
             popover.show(relativeTo: item)
         } else if let anchor, anchor.window === window,
@@ -1521,6 +1541,8 @@ struct LumaViewApp: App {
                     Button(l.text("pdf.nextPage")) { windowRegistry.perform(.nextPage, localization: l) }
                         .keyboardShortcut(.pageDown, modifiers: [])
                         .disabled(!windowRegistry.canPerform(.nextPage))
+                    Button(l.text("pdf.goToPage")) { windowRegistry.perform(.goToPage, localization: l) }
+                        .disabled(!windowRegistry.canPerform(.goToPage))
                 }
                 Divider()
                 Button(l.text("menu.reveal")) { windowRegistry.perform(.revealInFinder, localization: l) }
@@ -1549,6 +1571,10 @@ struct LumaViewApp: App {
                 Button(l.text("command.rotateRight")) { windowRegistry.perform(.rotateRight, localization: l) }
                     .keyboardShortcut("]", modifiers: .command)
                     .disabled(!windowRegistry.canPerform(.rotateRight))
+                Divider()
+                Button(l.text("command.showInformation")) { windowRegistry.perform(.showInformation, localization: l) }
+                    .keyboardShortcut("i", modifiers: .command)
+                    .disabled(!windowRegistry.canPerform(.showInformation))
             }
 
             CommandGroup(replacing: .printItem) {

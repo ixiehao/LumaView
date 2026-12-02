@@ -27,7 +27,7 @@
 "menu.browse" = "浏览";
 "menu.image" = "图像";
 "menu.more" = "更多操作";
-"menu.openImage" = "打开文件…";
+"menu.openImage" = "打开文件或文件夹…";
 "menu.printImage" = "打印图片…";
 "menu.reveal" = "在访达中显示";
 "system.menu.file" = "文件";
@@ -35,9 +35,9 @@
 "system.menu.view" = "显示";
 "system.menu.window" = "窗口";
 "system.menu.help" = "帮助";
-"button.openImage" = "打开文件";
-"dialog.openImage.title" = "打开文件";
-"dialog.openImage.action" = "打开文件";
+"button.openImage" = "打开文件或文件夹";
+"dialog.openImage.title" = "打开文件或文件夹";
+"dialog.openImage.action" = "打开";
 "error.emptyFolder" = "此文件夹中没有可浏览的图片。";
 "error.unsupportedFormat" = "不支持此图片格式。";
 "error.noPrintSelection" = "没有可打印的图片。";
@@ -59,7 +59,7 @@
 "command.fit" = "适合窗口";
 "command.rotateLeft" = "向左旋转";
 "command.rotateRight" = "向右旋转";
-"canvas.drop" = "打开文件，或把它拖到这里。";
+"canvas.drop" = "打开文件或文件夹，也可拖到这里。";
 "canvas.noPreview" = "无法预览这张图片。";
 "metadata.title" = "图片信息";
 "metadata.fileSection" = "文件";
@@ -167,3 +167,13 @@
 
 "update.downloadUnavailable" = "无法打开下载页面。LumaView 会保持运行，请稍后重试。";
 "language.followSystem" = "跟随系统";
+
+"menu.openNewWindowsTitle" = "在新窗口中打开";
+"status.indexingFolder" = "正在查找文件夹中的图片…";
+"command.showInformation" = "显示图片信息";
+"pdf.goToPage" = "跳转到页面…";
+"pdf.goToPageTitle" = "跳转到页面";
+"pdf.enterPage" = "请输入 1 到 %d 之间的页码。";
+"pdf.pageNumber" = "页码";
+"pdf.go" = "跳转";
+"update.viewVersion" = "查看新版本";

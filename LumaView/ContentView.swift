@@ -11,6 +11,7 @@ struct ContentView: View {
     /// VoiceOver; it lets the UI suite distinguish multiple real windows even
     /// while their selected image and native window title change.
     let windowAccessibilityIdentifier: String?
+    let showPDFPagePicker: (L10n) -> Void
     @AppStorage("luma.language") private var languageRaw = AppLanguage.automatic.rawValue
     @AppStorage("luma.appearance") private var appearanceRaw = AppAppearance.system.rawValue
     @State private var isDropTarget = false
@@ -29,7 +30,7 @@ struct ContentView: View {
     private var viewer: some View {
         ZStack(alignment: .top) {
             Color(nsColor: .windowBackgroundColor).ignoresSafeArea()
-            ImageCanvasView(browser: browser, l: l)
+            ImageCanvasView(browser: browser, l: l, showPDFPagePicker: showPDFPagePicker)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             // An available-update notice is transient chrome. Overlay it so it
             // never changes the canvas height that the document window locks

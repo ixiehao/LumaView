@@ -56,6 +56,7 @@ actor AnimatedImageReader {
 struct ImageCanvasView: View {
     @ObservedObject var browser: ImageBrowserStore
     let l: L10n
+    var showPDFPagePicker: (L10n) -> Void = { _ in }
     @Environment(\.displayScale) private var displayScale
     @State private var image: NSImage?
     @State private var animatedImage: NSImage?
@@ -73,7 +74,8 @@ struct ImageCanvasView: View {
 
     private var showsStatus: Bool {
         statusIsRecent || statusIsHovered || browser.keepsStatusVisible
-            || NSWorkspace.shared.isVoiceOverEnabled || browser.displayStatusMessage(l) != nil
+            || NSWorkspace.shared.isVoiceOverEnabled || browser.isScanning
+            || browser.displayStatusMessage(l) != nil
     }
     @GestureState private var gestureScale: CGFloat = 1
 
@@ -113,6 +115,8 @@ struct ImageCanvasView: View {
                     // decode. Recreating this visual subtree clears SwiftUI's
                     // cached transform/layout while retaining the NSImage.
                     .id(presentationRevision)
+                } else if browser.isScanning && browser.selectedURL == nil {
+                    ProgressView(l.text("status.indexingFolder"))
                 } else if isLoading || (browser.selectedURL != nil && !browser.imageLoadFailed) {
                     ProgressView()
                         .controlSize(.small)
@@ -315,7 +319,7 @@ struct ImageCanvasView: View {
             .buttonStyle(.bordered).controlSize(.small)
         }
         .padding(30)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("\(l.text("canvas.noPreview")) \(selected.name). \(l.text((browser.previewFailure ?? .cannotDecode).rawValue))")
         .accessibilityIdentifier("canvas.unavailable.\(selected.name)")
     }
@@ -328,10 +332,17 @@ struct ImageCanvasView: View {
                         .disabled(!browser.hasPreviousPage)
                         .help(l.text("pdf.previousPage") + " (↑ / Fn + ↑)")
                         .accessibilityIdentifier("pdf.previousPage")
-                    Text(l.text("pdf.pagePosition", browser.pdfPageIndex + 1, browser.pdfPageCount))
-                        .font(.system(size: 12, weight: .medium))
-                        .monospacedDigit()
-                        .accessibilityIdentifier("pdf.pagePosition")
+                    Button {
+                        showPDFPagePicker(l)
+                    } label: {
+                        Text(l.text("pdf.pagePosition", browser.pdfPageIndex + 1, browser.pdfPageCount))
+                            .font(.system(size: 12, weight: .medium))
+                            .monospacedDigit()
+                    }
+                    .controlSize(.small)
+                    .help(l.text("pdf.goToPage"))
+                    .accessibilityHint(l.text("pdf.goToPage"))
+                    .accessibilityIdentifier("pdf.pagePosition")
                     LumaIconButton(kind: .nextPage, label: l.text("pdf.nextPage")) { browser.nextPage() }
                         .disabled(!browser.hasNextPage)
                         .help(l.text("pdf.nextPage") + " (↓ / Fn + ↓)")
@@ -357,7 +368,7 @@ struct ImageCanvasView: View {
                     .truncationMode(.middle)
                 if !browser.hasMultiplePDFPages {
                     statusDot
-                    Text(browser.positionText).monospacedDigit()
+                    Text(browser.folderPosition(l)).monospacedDigit()
                 }
                 statusDot
                 Text(absoluteZoomPercent.map { "\($0)%" } ?? "—")

@@ -4,22 +4,28 @@ All notable user-facing changes are recorded here. Version numbers follow
 `MAJOR.MINOR.PATCH`; a release tag must be `vX.Y.Z` and match the app's
 marketing version.
 
-## 1.3.6 — 2026-11-21
+## 1.3.6 — 2026-12-02
 
 ### English
 
-- Keep Check for Updates in Help; View Version opens the release page without closing windows.
-- Add Follow System to the language menu and Settings, and a localized website link to About.
+- Open files or folders with `⌘O` and browse large folders faster.
+- View image information with `⌘I` and jump directly to a PDF page.
+- View new releases while keeping your windows open.
+- Follow the system language or open the localized website from About.
 
-### 中文
+### 简体中文
 
-- 帮助菜单保留“检查更新…”，“查看新版本”打开发布页并保留窗口。
-- 语言菜单与设置统一“跟随系统”，“关于”增加对应语言的官网链接。
+- `⌘O` 可打开文件或文件夹，大文件夹翻图更快。
+- `⌘I` 查看图片信息，PDF 可直接跳到指定页。
+- 查看新版本时保留正在浏览的窗口。
+- 界面可跟随系统语言，「关于」可打开对应语言的官网。
 
 ### 日本語
 
-- ヘルプに更新確認を常設し、新バージョンのページを開いてもウインドウを保持。
-- 言語メニューと設定に「システムに従う」を統一し、「このアプリについて」に言語別の公式サイトリンクを追加。
+- `⌘O` でファイルやフォルダを開けます。画像が多いフォルダの表示を高速化しました。
+- `⌘I` で画像情報を表示し、PDF は指定のページへ移動できます。
+- ウインドウを開いたまま新バージョンの情報を確認できます。
+- システムの言語設定に従い、「このアプリについて」から対応言語の公式サイトを開けます。
 
 ## 1.3.5 — 2026-11-20
 

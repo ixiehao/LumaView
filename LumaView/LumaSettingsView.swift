@@ -94,7 +94,7 @@ struct LumaSettingsView: View {
                 }
                 if let update = updateChecker.availableUpdate {
                     HStack {
-                        Text(l.text("update.available", update.version))
+                        Button(l.text("update.menu.available", update.version)) { updateChecker.openDownloadPage() }
                         Spacer(minLength: 12)
                         Button(l.text("button.downloadAndQuit")) { updateChecker.openDownloadAndQuit() }
                             .help(l.text("update.quitHint"))

@@ -61,7 +61,7 @@ struct StressHarness {
             browser.fitImage()
             try require(browser.zoom == 1, "Fit action failed")
             for _ in 0..<1_000 { browser.rotate(by: 90) }
-            try require(browser.rotation == 0, "Rotation normalisation failed")
+            try require(browser.quarterTurn == .zero, "Rotation normalisation failed")
         }
 
         let decodeInputs = Array(directFiles.prefix(320).map(\.url))

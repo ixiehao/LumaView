@@ -103,13 +103,15 @@ enum ViewerGeometry {
 
 struct ImageFile: Identifiable, Hashable, Sendable {
     let url: URL
+    let name: String
 
-    init(url: URL) {
-        self.url = url.standardizedFileURL.resolvingSymlinksInPath()
+    fileprivate init(url: URL, resolvingSymlinks: Bool = true) {
+        let standardized = url.standardizedFileURL
+        self.url = resolvingSymlinks ? standardized.resolvingSymlinksInPath() : standardized
+        name = self.url.lastPathComponent
     }
 
     var id: URL { url }
-    var name: String { url.lastPathComponent }
     var fileExtension: String { url.pathExtension.uppercased() }
 
     // The UTType test covers every format the installed macOS can decode. The extension
@@ -377,10 +379,10 @@ final class ImageBrowserStore: ObservableObject {
     @Published private(set) var isCanvasRenderingSuspended = false
     private var scanGeneration = 0
     // The current file is rendered before its containing directory has been
-    // indexed. Keep a navigation request made during that short interval so a
-    // user can press ←/→ immediately after choosing a file; it is applied as
-    // soon as the sorted, local folder index is available.
-    private var pendingNavigationOffset = 0
+    // indexed. Keep directions in order so a key pressed at a folder boundary
+    // cannot cancel the next valid step in the opposite direction.
+    private static let pendingNavigationRunLimit = 512
+    private var pendingNavigationRuns: [Int] = []
     private var folderScanTask: Task<Void, Never>?
     private var pixelSizeTask: Task<Void, Never>?
     private var metadataOperation: Operation?
@@ -449,10 +451,14 @@ final class ImageBrowserStore: ObservableObject {
     }
 
     func statusAccessibilityLabel(_ l: L10n) -> String {
-        let position = hasMultiplePDFPages ? l.text("pdf.pagePosition", pdfPageIndex + 1, pdfPageCount) : positionText
+        let position = hasMultiplePDFPages ? l.text("pdf.pagePosition", pdfPageIndex + 1, pdfPageCount) : folderPosition(l)
         let parts = [selectedFile?.name, selectedFile == nil ? nil : position, displayStatusMessage(l)]
             .compactMap { $0 }
         return parts.isEmpty ? "LumaView" : parts.joined(separator: ", ")
+    }
+
+    func folderPosition(_ l: L10n) -> String {
+        isScanning ? l.text("status.indexingFolder") : positionText
     }
 
     func reportImageLoadResult(isAvailable: Bool, failure: ImagePreviewFailure? = nil) {
@@ -461,14 +467,12 @@ final class ImageBrowserStore: ObservableObject {
     }
 
     func chooseImage(_ l: L10n) {
-        if let url = Self.chooseImageURLs(l, multiple: false).first { open(file: url) }
+        if let url = Self.chooseImageURLs(l, multiple: false, directory: folderURL).first { open(url: url) }
     }
 
-    static func chooseImageURLs(_ l: L10n, multiple: Bool) -> [URL] {
+    static func chooseImageURLs(_ l: L10n, multiple: Bool, directory: URL? = nil) -> [URL] {
         let panel = NSOpenPanel()
-        panel.title = l.text("dialog.openImage.title")
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
+        panel.title = l.text(multiple ? "menu.openNewWindowsTitle" : "dialog.openImage.title")
         panel.allowsMultipleSelection = multiple
         var supportedTypes: [UTType] = [
             .image,
@@ -481,7 +485,11 @@ final class ImageBrowserStore: ObservableObject {
             }
         }
         panel.allowedContentTypes = supportedTypes
+        // Setting the content types can update these flags on macOS 27 and later.
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = !multiple
         panel.allowsOtherFileTypes = false
+        if let directory { panel.directoryURL = directory }
         panel.prompt = l.text("dialog.openImage.action")
         return panel.runModal() == .OK ? panel.urls : []
     }
@@ -529,7 +537,7 @@ final class ImageBrowserStore: ObservableObject {
         folderScanTask?.cancel()
         cancelNavigationPrefetches()
         scanGeneration += 1
-        pendingNavigationOffset = 0
+        pendingNavigationRuns.removeAll()
         let generation = scanGeneration
 
         // A file opened from Finder is visible immediately. Building the folder
@@ -551,6 +559,7 @@ final class ImageBrowserStore: ObservableObject {
             originalPixelSize = nil
             pdfPageIndex = 0
             pdfPageCount = 0
+            selectionGeneration += 1
             resetViewport()
         }
 
@@ -590,7 +599,7 @@ final class ImageBrowserStore: ObservableObject {
         var enumerationError: Error?
         guard let enumerator = FileManager.default.enumerator(
             at: canonicalURL,
-            includingPropertiesForKeys: [.isRegularFileKey, .contentTypeKey],
+            includingPropertiesForKeys: [.isRegularFileKey, .contentTypeKey, .isSymbolicLinkKey],
             options: [.skipsHiddenFiles, .skipsPackageDescendants, .skipsSubdirectoryDescendants],
             errorHandler: { _, error in
                 enumerationError = error
@@ -607,7 +616,10 @@ final class ImageBrowserStore: ObservableObject {
             guard let candidate = enumerator.nextObject() as? URL else { break }
             if isCancelled() { return .failure(CancellationError()) }
             if ImageFile.canOpen(candidate) {
-                files.append(ImageFile(url: candidate))
+                // The enumerator already uses a resolved parent path. Only a
+                // possible link at the final component needs another resolution.
+                let isNonLink = (try? candidate.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == false
+                files.append(ImageFile(url: candidate, resolvingSymlinks: !isNonLink))
             }
         }
         if isCancelled() { return .failure(CancellationError()) }
@@ -836,7 +848,7 @@ final class ImageBrowserStore: ObservableObject {
         folderScanTask?.cancel()
         folderScanTask = nil
         scanGeneration += 1
-        pendingNavigationOffset = 0
+        pendingNavigationRuns.removeAll()
         isScanning = false
         pixelSizeTask?.cancel()
         pixelSizeTask = nil
@@ -966,9 +978,9 @@ final class ImageBrowserStore: ObservableObject {
                let index = discovered.firstIndex(where: { $0.url == activeURL }) {
                 files = discovered
                 selectedIndex = index
-                prefetchNavigationNeighbours(around: index)
                 status = nil
                 applyPendingNavigation(from: index)
+                if selectedIndex == index { prefetchNavigationNeighbours(around: index) }
             } else if discovered.isEmpty {
                 files = []
                 selectedIndex = nil
@@ -985,7 +997,7 @@ final class ImageBrowserStore: ObservableObject {
         case .failure(let error):
             // Keep an already-rendering direct file usable even if its folder
             // becomes unavailable while the background navigation scan runs.
-            pendingNavigationOffset = 0
+            pendingNavigationRuns.removeAll()
             folderScanErrorMessage = error.localizedDescription
             if selectedURL == nil {
                 files = []
@@ -1004,17 +1016,24 @@ final class ImageBrowserStore: ObservableObject {
             // `files` temporarily contains just the current file while the
             // parent folder is indexed. The destination is not knowable yet,
             // but the intent is valid and must not be lost.
-            pendingNavigationOffset += offset
+            if let last = pendingNavigationRuns.last, (last < 0) == (offset < 0) {
+                pendingNavigationRuns[pendingNavigationRuns.count - 1] += offset
+                return
+            }
+            if pendingNavigationRuns.count == Self.pendingNavigationRunLimit {
+                pendingNavigationRuns.removeFirst()
+            }
+            pendingNavigationRuns.append(offset)
         }
     }
 
     private func applyPendingNavigation(from selectedIndex: Int) {
-        guard pendingNavigationOffset != 0 else { return }
-        let destination = min(
-            max(selectedIndex + pendingNavigationOffset, files.startIndex),
-            files.index(before: files.endIndex)
-        )
-        pendingNavigationOffset = 0
+        guard !pendingNavigationRuns.isEmpty else { return }
+        let lastIndex = files.index(before: files.endIndex)
+        let destination = pendingNavigationRuns.reduce(selectedIndex) { index, offset in
+            min(max(index + offset, files.startIndex), lastIndex)
+        }
+        pendingNavigationRuns.removeAll()
         guard destination != selectedIndex else { return }
         select(index: destination)
     }

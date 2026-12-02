@@ -6,10 +6,10 @@ project so regressions can be compared with a known run.
 
 ## 2026-10-15 — Apple M1 Pro / 16 GiB / macOS 27.0.1
 
-Command:
+To run the current version of the same harness:
 
 ```sh
-./Scripts/validate-project.sh
+LUMAVIEW_TEST_SCOPE=core LUMAVIEW_RUN_STRESS_TEST=1 ./Scripts/validate-project.sh
 ```
 
 The harness creates eight distinct hard-linked 5120 × 2880 JPEG paths. For
@@ -30,39 +30,27 @@ renders, and cache hot reads. Each visible LumaView window owns its navigation
 and render task cancellation; the 24 MiB navigation-preview LRU and 120 MiB
 render LRU remain global and bounded across windows.
 
-## Automated real-window gate
+## Manual 5K window check
 
-`LumaViewLaunchTests.testRealOneFourAndEightWindowFiveKRenderingGate` is the
-release gate for the user-visible multi-window path. It opens 1, 4, and 8
-actual LumaView document windows from distinct 5120 × 2880 image paths, tiles
-those test windows only, waits for every canvas to render at 5K, records
-first-render timing and target-process RSS as XCTest attachments, and rejects a
-run at or above 1.2 GiB RSS. It has deliberately broad failure limits—25 seconds
-for first render and `30 + 12 × window count` seconds for all renders—so a
-thermally constrained CI host is not treated as a product regression. Each
-source must retain exactly one real AppKit window and accessibility scope, and
-every canvas must preserve its own initial image and viewport state. The
-separate Finder-style UI test covers `←` / `→` image navigation; its core
-counterpart verifies that navigating one browser store never changes another
-store's selection. A manual release check performs Next/Previous or rotation in
-each visible window, because macOS XCTest cannot reliably target background
-window toolbars after z-order changes. The UI gate is intentionally
-separate from the synthetic baseline above: the latter helps isolate
-decode/cache regressions; the UI gate proves the actual AppKit window lifecycle
-and renderer path.
+Generate physical copies of a 5120 × 2880 image fixture. File-provider volumes
+can coalesce hard-linked paths. Open groups of 1, 4, and 8 files in the isolated
+app with `⌘⇧O`. Tile the document windows, verify that each file has one window,
+and record the time until the first canvas and all canvases are visible. After
+each group settles, sample the LumaView process RSS with `ps`. In each window,
+navigate Next then Previous or rotate right then left. Confirm that the other
+windows retain their selections and viewports.
 
-RSS results for the gate are environment-dependent and therefore kept with the
-XCTest result bundle rather than presented as a misleading fixed release value.
+The window command lifecycle refactor removed the earlier opt-in real-window
+XCTest (`testRealOneFourAndEightWindowFiveKRenderingGate`). Current tests cover
+Finder-style one-window navigation and independent browser stores. The optional
+stress harness measures simulated decode and cache workload. The refactor is
+recorded in [commit `8e36d4f`](https://github.com/ixiehao/LumaView/commit/8e36d4f).
 
 ## GUI RSS spot check
 
-As a separate sanity check, the Debug application opened eight real, distinct
-5K document paths at once. The UI gate uses physical file copies rather than
-hard links, because some file-provider volumes coalesce hard-linked identities
-during enumeration.
-After each group of windows had settled, the LumaView process RSS was sampled
-with `ps`. This is a process-wide number, so it includes SwiftUI/AppKit and
-decode memory; it deliberately does not claim to be GPU memory.
+In the earlier spot check, the Debug application opened up to eight real,
+distinct 5K images. After each group had settled, the LumaView process RSS was
+sampled with `ps`. Process RSS includes SwiftUI/AppKit and decode memory.
 
 | Real 5K windows | LumaView process RSS |
 | --- | ---: |

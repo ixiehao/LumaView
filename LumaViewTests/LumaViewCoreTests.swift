@@ -241,6 +241,31 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertFalse(ImageFile.canOpen(directory.appendingPathComponent("missing.jpg")))
     }
 
+    func testFolderScanKeepsCanonicalSelectionWhenOpenedThroughALink() async throws {
+        let folder = directory.appendingPathComponent("相册 photos", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        let photo = folder.appendingPathComponent("photo 1.png")
+        try makePNG(at: photo, width: 96, height: 64)
+        let sketch = directory.appendingPathComponent("source.sketch", isDirectory: true)
+        try FileManager.default.createDirectory(at: sketch, withIntermediateDirectories: false)
+        let linkedSketch = folder.appendingPathComponent("linked.sketch")
+        try FileManager.default.createSymbolicLink(at: linkedSketch, withDestinationURL: sketch)
+        let linkedFolder = directory.appendingPathComponent("album shortcut")
+        try FileManager.default.createSymbolicLink(at: linkedFolder, withDestinationURL: folder)
+
+        let store = await MainActor.run { ImageBrowserStore() }
+        let openedPhoto = linkedFolder.appendingPathComponent(photo.lastPathComponent)
+        await MainActor.run { store.open(file: openedPhoto) }
+        try await Self.waitForScan(store)
+
+        let (files, selection) = await MainActor.run { (store.files, store.selectedURL) }
+        let canonicalPhoto = photo.standardizedFileURL.resolvingSymlinksInPath()
+        let canonicalSketch = sketch.standardizedFileURL.resolvingSymlinksInPath()
+        XCTAssertEqual(files.map(\.url), [canonicalPhoto, canonicalSketch])
+        XCTAssertEqual(files.map(\.name), ["photo 1.png", "source.sketch"])
+        XCTAssertEqual(selection, canonicalPhoto)
+    }
+
     @MainActor
     func testPDFArrowKeysReachTheOwningNativeWindowWithoutSwiftUIShortcuts() async throws {
         let pdf = directory.appendingPathComponent("keyboard.pdf")
@@ -2380,6 +2405,39 @@ final class LumaViewCoreTests: XCTestCase {
 
         let selected = await MainActor.run { store.selectedURL }
         XCTAssertEqual(selected, second.standardizedFileURL.resolvingSymlinksInPath())
+    }
+
+    func testNavigationPressedDuringFolderScanRespectsBoundariesInOrder() async throws {
+        let first = directory.appendingPathComponent("photo-1.png")
+        let middle = directory.appendingPathComponent("photo-2.png")
+        let last = directory.appendingPathComponent("photo-3.png")
+        for url in [first, middle, last] { try makePNG(at: url, width: 96, height: 64) }
+
+        let (fromFirst, fromLast) = await MainActor.run {
+            let fromFirst = ImageBrowserStore()
+            fromFirst.open(file: first)
+            fromFirst.previous()
+            fromFirst.next()
+            fromFirst.next()
+            fromFirst.previous()
+
+            let fromLast = ImageBrowserStore()
+            fromLast.open(file: last)
+            fromLast.next()
+            fromLast.previous()
+            return (fromFirst, fromLast)
+        }
+        try await Self.waitForScan(fromFirst)
+        try await Self.waitForScan(fromLast)
+
+        let (firstDestination, firstGeneration, lastDestination, lastGeneration) = await MainActor.run {
+            (fromFirst.selectedURL, fromFirst.selectionGeneration, fromLast.selectedURL, fromLast.selectionGeneration)
+        }
+        let canonicalMiddle = middle.standardizedFileURL.resolvingSymlinksInPath()
+        XCTAssertEqual(firstDestination, canonicalMiddle)
+        XCTAssertEqual(lastDestination, canonicalMiddle)
+        XCTAssertEqual(firstGeneration, 2, "The queued steps should only load the final image")
+        XCTAssertEqual(lastGeneration, 2)
     }
 
     func testOpeningAnotherWindowDoesNotClearExistingNavigationPreview() async throws {

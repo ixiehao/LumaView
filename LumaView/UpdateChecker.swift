@@ -253,10 +253,9 @@ struct UpdateAvailableBanner: View {
                     .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                     .lineLimit(1)
                 Spacer(minLength: 12)
-                Button(l.text("button.downloadAndQuit")) {
-                    checker.openDownloadAndQuit()
+                Button(l.text("update.viewVersion")) {
+                    if checker.openDownloadPage() { checker.dismissBanner() }
                 }
-                .help(l.text("update.quitHint"))
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)
                 Button(l.text("update.later")) { checker.dismissBanner() }
@@ -298,8 +297,9 @@ final class UpdateNoticePresenter {
             switch notice {
             case .available:
                 alert.informativeText = l.text("update.available", update?.version ?? "") + "\n\n" + l.text("update.quitHint")
+                alert.addButton(withTitle: l.text("update.viewVersion"))
+                alert.addButton(withTitle: l.text("update.later")).keyEquivalent = "\u{1b}"
                 alert.addButton(withTitle: l.text("button.downloadAndQuit"))
-                alert.addButton(withTitle: l.text("update.later"))
             case .upToDate:
                 alert.informativeText = l.text("update.check.upToDate")
                 alert.addButton(withTitle: l.text("button.ok"))
@@ -320,7 +320,17 @@ final class UpdateNoticePresenter {
                 response = alert.runModal()
             }
             presenting = false
-            if notice == .available, response == .alertFirstButtonReturn { checker.openDownloadAndQuit() }
+            guard notice == .available else { return }
+            switch response {
+            case .alertFirstButtonReturn:
+                if checker.openDownloadPage() { checker.dismissBanner() }
+            case .alertSecondButtonReturn:
+                checker.dismissBanner()
+            case .alertThirdButtonReturn:
+                checker.openDownloadAndQuit()
+            default:
+                break
+            }
         }
     }
 }

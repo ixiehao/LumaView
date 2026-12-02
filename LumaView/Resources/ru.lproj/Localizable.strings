@@ -27,7 +27,7 @@
 "menu.browse" = "Навигация";
 "menu.image" = "Изображение";
 "menu.more" = "Другие действия";
-"menu.openImage" = "Открыть файл…";
+"menu.openImage" = "Открыть файл или папку…";
 "menu.printImage" = "Напечатать изображение…";
 "menu.reveal" = "Показать в Finder";
 "system.menu.file" = "Файл";
@@ -35,8 +35,8 @@
 "system.menu.view" = "Вид";
 "system.menu.window" = "Окно";
 "system.menu.help" = "Справка";
-"button.openImage" = "Открыть файл";
-"dialog.openImage.title" = "Открыть файл";
+"button.openImage" = "Открыть файл или папку";
+"dialog.openImage.title" = "Открыть файл или папку";
 "dialog.openImage.action" = "Открыть";
 "error.emptyFolder" = "В этой папке нет изображений поддерживаемых форматов.";
 "error.unsupportedFormat" = "Этот формат изображения не поддерживается.";
@@ -59,7 +59,7 @@
 "command.fit" = "По размеру окна";
 "command.rotateLeft" = "Повернуть влево";
 "command.rotateRight" = "Повернуть вправо";
-"canvas.drop" = "Откройте файл или перетащите его сюда.";
+"canvas.drop" = "Откройте файл или папку либо перетащите сюда.";
 "canvas.noPreview" = "Не удалось показать это изображение.";
 "metadata.title" = "Информация об изображении";
 "metadata.fileSection" = "Файл";
@@ -167,3 +167,13 @@
 
 "update.downloadUnavailable" = "Не удалось открыть страницу загрузки. LumaView останется открытым. Повторите попытку позже.";
 "language.followSystem" = "Как в системе";
+
+"menu.openNewWindowsTitle" = "Открыть в новых окнах";
+"status.indexingFolder" = "Поиск изображений в папке…";
+"command.showInformation" = "Показать сведения об изображении";
+"pdf.goToPage" = "Перейти к странице…";
+"pdf.goToPageTitle" = "Переход к странице";
+"pdf.enterPage" = "Введите номер страницы от 1 до %d.";
+"pdf.pageNumber" = "Номер страницы";
+"pdf.go" = "Перейти";
+"update.viewVersion" = "Посмотреть версию";
