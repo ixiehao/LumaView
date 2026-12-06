@@ -136,6 +136,97 @@ struct ImageFile: Identifiable, Hashable, Sendable {
 
 }
 
+enum DocumentFileAccess {
+    private static let trashQueue = DispatchQueue(label: "com.lumaview.trash", qos: .userInitiated)
+    private static let probes: OperationQueue = {
+        let queue = OperationQueue()
+        queue.name = "com.lumaview.file-probe"
+        queue.qualityOfService = .userInitiated
+        queue.maxConcurrentOperationCount = 2
+        return queue
+    }()
+
+    static func probe<T: Sendable>(or fallback: T,
+                                  _ work: @escaping @Sendable (ImageCancellationProbe) -> T) async -> T {
+        let validity = FileOperationValidity()
+        return await withTaskCancellationHandler(operation: {
+            await withCheckedContinuation { continuation in
+                probes.addOperation {
+                    guard validity.isValid else { return continuation.resume(returning: fallback) }
+                    continuation.resume(returning: work { !validity.isValid })
+                }
+            }
+        }, onCancel: {
+            validity.invalidate()
+        })
+    }
+
+    enum TrashResult: Sendable {
+        case cancelled
+        case moved(URL?)
+    }
+
+    static func trash(_ selection: TrashSelection, isValid: @escaping ImageCancellationProbe) async throws -> TrashResult {
+        try await withCheckedThrowingContinuation { continuation in
+            trashQueue.async {
+                do {
+                    guard isValid() else { return continuation.resume(returning: .cancelled) }
+                    let fingerprint = try ImageMemoryCache.observedFingerprint(for: selection.url)
+                    guard fingerprint == selection.fingerprint else { throw TrashSelectionChanged() }
+                    guard isValid() else { return continuation.resume(returning: .cancelled) }
+                    // macOS provides a path-based Trash operation. Keep the identity
+                    // check immediately adjacent and never fall back to deleting.
+                    var location: NSURL?
+                    try FileManager.default.trashItem(at: selection.url, resultingItemURL: &location)
+                    continuation.resume(returning: .moved(location as URL?))
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+}
+
+struct TrashSelection: Equatable, Sendable {
+    let url: URL
+    let generation: Int
+    let fingerprint: String
+}
+
+struct TrashSelectionChanged: Error {}
+
+private final class FileOperationValidity: @unchecked Sendable {
+    private let lock = NSLock()
+    private var valid = true
+
+    var isValid: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return valid
+    }
+
+    func invalidate() {
+        lock.lock()
+        valid = false
+        lock.unlock()
+    }
+}
+
+enum DocumentOpenTarget: Sendable {
+    case file(URL)
+    case folder(URL)
+
+    static func inspect(_ url: URL, allowsFolders: Bool) -> DocumentOpenTarget? {
+        guard url.isFileURL else { return nil }
+        let canonical = url.standardizedFileURL.resolvingSymlinksInPath()
+        if allowsFolders, canonical.pathExtension.lowercased() != "sketch",
+           (try? canonical.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+            return .folder(canonical)
+        }
+        return ImageFile.canOpen(canonical) ? .file(canonical) : nil
+    }
+}
+
 /// Shares an in-flight index between document windows that point at the same
 /// folder and limits unrelated folder scans to two. Each window receives a
 /// cancellable lease: when its last consumer leaves, an old scan is stopped
@@ -144,15 +235,25 @@ actor FolderIndexCoordinator {
     static let shared = FolderIndexCoordinator()
 
     private struct InFlight {
+        let id: UUID
         let task: Task<Result<[ImageFile], Error>, Never>
         var subscribers: Set<UUID>
+        var mayStoreSnapshot = true
+    }
+
+    private struct Snapshot: Sendable {
+        let files: [ImageFile]
+        let revision: String
+        let expiresAt: TimeInterval
     }
 
     private var inFlight: [URL: InFlight] = [:]
+    private var snapshots: [URL: Snapshot] = [:]
     private var availableSlots = 2
 
     func files(in folder: URL) async -> Result<[ImageFile], Error> {
-        let canonicalURL = folder.standardizedFileURL.resolvingSymlinksInPath()
+        // The open-file probe already resolved the directory path.
+        let canonicalURL = folder.standardizedFileURL
         let subscriber = UUID()
         return await withTaskCancellationHandler(
             operation: {
@@ -162,6 +263,11 @@ actor FolderIndexCoordinator {
                 Task { await self.leave(canonicalURL, subscriber: subscriber) }
             }
         )
+    }
+
+    func invalidate(_ folder: URL) {
+        snapshots.removeValue(forKey: folder)
+        inFlight[folder]?.mayStoreSnapshot = false
     }
 
     private func join(_ canonicalURL: URL, subscriber: UUID) async -> Result<[ImageFile], Error> {
@@ -176,8 +282,9 @@ actor FolderIndexCoordinator {
             // follow-up task. A new window can arrive in that interval, after
             // the old task has been cancelled but before its entry is removed.
             // Never attach it to the cancelled task: it needs a fresh index.
-            task = makeScanTask(for: canonicalURL)
-            inFlight[canonicalURL] = InFlight(task: task, subscribers: [subscriber])
+            let id = UUID()
+            task = makeScanTask(for: canonicalURL, id: id, previous: snapshots[canonicalURL])
+            inFlight[canonicalURL] = InFlight(id: id, task: task, subscribers: [subscriber])
         }
 
         let result = await task.value
@@ -187,7 +294,7 @@ actor FolderIndexCoordinator {
 
     private func leave(_ canonicalURL: URL, subscriber: UUID) {
         guard var active = inFlight[canonicalURL] else { return }
-        active.subscribers.remove(subscriber)
+        guard active.subscribers.remove(subscriber) != nil else { return }
         guard active.subscribers.isEmpty else {
             inFlight[canonicalURL] = active
             return
@@ -197,19 +304,39 @@ actor FolderIndexCoordinator {
         inFlight.removeValue(forKey: canonicalURL)
     }
 
-    private func makeScanTask(for canonicalURL: URL) -> Task<Result<[ImageFile], Error>, Never> {
+    private func makeScanTask(for canonicalURL: URL, id: UUID,
+                              previous: Snapshot?) -> Task<Result<[ImageFile], Error>, Never> {
         let coordinator = self
         return Task.detached(priority: .utility) {
             guard await coordinator.acquireSlot() else {
                 return .failure(CancellationError())
             }
+            let result: Result<[ImageFile], Error>
+            let revision = try? ImageMemoryCache.observedFingerprint(for: canonicalURL)
             if Task.isCancelled {
-                await coordinator.releaseSlot()
-                return .failure(CancellationError())
+                result = .failure(CancellationError())
+            } else if let previous, previous.expiresAt > ProcessInfo.processInfo.systemUptime,
+                      previous.revision == revision {
+                result = .success(previous.files)
+            } else {
+                result = ImageBrowserStore.scanFolder(canonicalURL, isCancelled: { Task.isCancelled })
+                if !Task.isCancelled, let revision, case .success(let files) = result, files.count <= 2_048,
+                   (try? ImageMemoryCache.observedFingerprint(for: canonicalURL)) == revision {
+                    await coordinator.remember(files, for: canonicalURL, id: id, revision: revision)
+                }
             }
-            let result = ImageBrowserStore.scanFolder(canonicalURL, isCancelled: { Task.isCancelled })
             await coordinator.releaseSlot()
             return result
+        }
+    }
+
+    private func remember(_ files: [ImageFile], for url: URL, id: UUID, revision: String) {
+        guard let scan = inFlight[url], scan.id == id, scan.mayStoreSnapshot else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        snapshots = snapshots.filter { $0.value.expiresAt > now }
+        snapshots[url] = Snapshot(files: files, revision: revision, expiresAt: now + 5)
+        if snapshots.count > 8, let oldest = snapshots.min(by: { $0.value.expiresAt < $1.value.expiresAt }) {
+            snapshots.removeValue(forKey: oldest.key)
         }
     }
 
@@ -342,10 +469,19 @@ final class TrashCooldown {
     static let interval: TimeInterval = 0.8
     private let now: () -> TimeInterval
     private var lastRemoval: TimeInterval?
+    private var isMoving = false
 
     init(now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) { self.now = now }
-    var isReady: Bool { lastRemoval.map { now() - $0 >= Self.interval } ?? true }
-    func recordRemoval() { lastRemoval = now() }
+    func begin() -> Bool {
+        guard !isMoving, lastRemoval.map({ now() - $0 >= Self.interval }) ?? true else { return false }
+        isMoving = true
+        return true
+    }
+
+    func finish(moved: Bool) {
+        if moved { lastRemoval = now() }
+        isMoving = false
+    }
 }
 
 @MainActor
@@ -384,16 +520,29 @@ final class ImageBrowserStore: ObservableObject {
     private static let pendingNavigationRunLimit = 512
     private var pendingNavigationRuns: [Int] = []
     private var folderScanTask: Task<Void, Never>?
+    private var folderRefreshTask: Task<Void, Never>?
+    private var nextFolderRefresh: TimeInterval = 0
+    private var documentOpenTask: Task<Void, Never>?
+    private(set) var documentOpenRevision: UInt64 = 0
     private var pixelSizeTask: Task<Void, Never>?
     private var metadataOperation: Operation?
     private var navigationPrefetchTask: Task<Void, Never>?
     private var navigationPrefetchOperations: [Operation] = []
+    private var displayPrefetchTask: Task<Void, Never>?
+    private var renderBucket: Int?
+    private enum NavigationIntent {
+        case file(Int)
+        case page(Int)
+    }
+    private var navigationIntent: NavigationIntent?
     private var printPreparationOperation: Operation?
     private var pdfReadingHistory = PDFReadingHistory()
     private static let fileTrashed = Notification.Name("com.lumaview.fileTrashed")
     private var trashObserver: AnyCancellable?
     private var removedDuringScan: Set<URL> = []
     private let trashCooldown: TrashCooldown
+    private var displayedTrashSelection: TrashSelection?
+    private var trashOperationValidity: FileOperationValidity?
 
     init(trashCooldown: TrashCooldown? = nil) {
         self.trashCooldown = trashCooldown ?? .shared
@@ -406,10 +555,14 @@ final class ImageBrowserStore: ObservableObject {
     }
 
     deinit {
+        trashOperationValidity?.invalidate()
+        documentOpenTask?.cancel()
         folderScanTask?.cancel()
+        folderRefreshTask?.cancel()
         pixelSizeTask?.cancel()
         metadataOperation?.cancel()
         navigationPrefetchTask?.cancel()
+        displayPrefetchTask?.cancel()
         navigationPrefetchOperations.forEach { $0.cancel() }
         printPreparationOperation?.cancel()
     }
@@ -420,7 +573,21 @@ final class ImageBrowserStore: ObservableObject {
     }
 
     var selectedURL: URL? { selectedFile?.url }
-    var canMoveToTrash: Bool { selectedURL != nil && !isScanning }
+    var canMoveToTrash: Bool { trashSelection != nil }
+    var trashSelection: TrashSelection? {
+        guard !isScanning, let displayedTrashSelection,
+              displayedTrashSelection.generation == selectionGeneration,
+              displayedTrashSelection.url == selectedURL else { return nil }
+        return displayedTrashSelection
+    }
+
+    func reportDisplayedFingerprint(_ fingerprint: String?) {
+        guard let fingerprint, let url = selectedURL else {
+            displayedTrashSelection = nil
+            return
+        }
+        displayedTrashSelection = TrashSelection(url: url, generation: selectionGeneration, fingerprint: fingerprint)
+    }
     var isPDF: Bool { selectedURL?.pathExtension.lowercased() == "pdf" }
     var hasMultiplePDFPages: Bool { isPDF && pdfPageCount > 1 }
     var hasPreviousPage: Bool { isPDF && pdfPageIndex > 0 }
@@ -467,7 +634,41 @@ final class ImageBrowserStore: ObservableObject {
     }
 
     func chooseImage(_ l: L10n) {
-        if let url = Self.chooseImageURLs(l, multiple: false, directory: folderURL).first { open(url: url) }
+        if let url = Self.chooseImageURLs(l, multiple: false, directory: folderURL).first { requestOpen(url) }
+    }
+
+    func requestOpen(_ url: URL) {
+        invalidateDocumentOpen()
+        let revision = documentOpenRevision
+        let generation = selectionGeneration
+        documentOpenTask = Task { [weak self] in
+            let target = await DocumentFileAccess.probe(or: nil as DocumentOpenTarget?) { _ in
+                DocumentOpenTarget.inspect(url, allowsFolders: true)
+            }
+            guard !Task.isCancelled, let self, self.documentOpenRevision == revision else { return }
+            self.documentOpenTask = nil
+            guard self.selectionGeneration == generation else { return }
+            self.openPrepared(target)
+        }
+    }
+
+    func openPrepared(_ target: DocumentOpenTarget?) {
+        invalidateDocumentOpen()
+        switch target {
+        case .file(let canonicalURL):
+            openCanonicalFolder(canonicalURL.deletingLastPathComponent(), selecting: canonicalURL)
+        case .folder(let canonicalURL):
+            openCanonicalFolder(canonicalURL, selecting: nil)
+        case nil:
+            status = .unsupportedFormat
+        }
+    }
+
+    private func invalidateDocumentOpen() {
+        trashOperationValidity?.invalidate()
+        documentOpenTask?.cancel()
+        documentOpenTask = nil
+        documentOpenRevision &+= 1
     }
 
     static func chooseImageURLs(_ l: L10n, multiple: Bool, directory: URL? = nil) -> [URL] {
@@ -495,31 +696,12 @@ final class ImageBrowserStore: ObservableObject {
     }
 
     func open(file url: URL) {
-        let canonicalURL = url.standardizedFileURL.resolvingSymlinksInPath()
-        guard ImageFile.canOpen(canonicalURL) else {
-            status = .unsupportedFormat
-            return
-        }
-        open(
-            folder: canonicalURL.deletingLastPathComponent(),
-            selecting: canonicalURL
-        )
+        openPrepared(DocumentOpenTarget.inspect(url, allowsFolders: false))
     }
 
-    /// The common entry point for Finder document events and drag-and-drop. Opening a
-    /// single file still scans only its parent folder, preserving LumaView's lightweight
-    /// previous/next navigation without creating an image library.
+    /// Synchronous entry point for the core tests and command-line harness.
     func open(url: URL) {
-        var isDirectory = ObjCBool(false)
-        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else {
-            status = .unsupportedFormat
-            return
-        }
-        if isDirectory.boolValue && url.pathExtension.lowercased() != "sketch" {
-            open(folder: url, selecting: nil)
-        } else {
-            open(file: url)
-        }
+        openPrepared(DocumentOpenTarget.inspect(url, allowsFolders: true))
     }
 
     func open(
@@ -527,6 +709,13 @@ final class ImageBrowserStore: ObservableObject {
         selecting preferredURL: URL?
     ) {
         let canonicalURL = url.standardizedFileURL.resolvingSymlinksInPath()
+        invalidateDocumentOpen()
+        openCanonicalFolder(canonicalURL, selecting: preferredURL)
+    }
+
+    private func openCanonicalFolder(_ canonicalURL: URL, selecting preferredURL: URL?) {
+        navigationIntent = nil
+        renderBucket = nil
         folderURL = canonicalURL
         isScanning = true
         removedDuringScan.removeAll(keepingCapacity: false)
@@ -535,6 +724,8 @@ final class ImageBrowserStore: ObservableObject {
         imageLoadFailed = false
         previewFailure = nil
         folderScanTask?.cancel()
+        folderRefreshTask?.cancel()
+        folderRefreshTask = nil
         cancelNavigationPrefetches()
         scanGeneration += 1
         pendingNavigationRuns.removeAll()
@@ -544,7 +735,7 @@ final class ImageBrowserStore: ObservableObject {
         // index is a separate, cancellable task that later enables previous/next
         // navigation instead of holding the first render hostage to a huge folder.
         if let preferredURL {
-            let selected = ImageFile(url: preferredURL)
+            let selected = ImageFile(url: preferredURL, resolvingSymlinks: false)
             files = [selected]
             selectedIndex = nil
             select(index: 0)
@@ -705,8 +896,8 @@ final class ImageBrowserStore: ObservableObject {
         selectedIndex = index
         pdfPageIndex = isPDF ? pdfReadingHistory.pageIndex(for: files[index].url) : 0
         pdfPageCount = 0
-        prefetchNavigationNeighbours(around: index)
         loadSelectedPage()
+        prefetchNavigationNeighbours(around: index)
     }
 
     func previousPage() { if hasPreviousPage { selectPDFPage(pdfPageIndex - 1) } }
@@ -714,6 +905,7 @@ final class ImageBrowserStore: ObservableObject {
 
     func selectPDFPage(_ index: Int) {
         guard isPDF, (0..<pdfPageCount).contains(index), index != pdfPageIndex else { return }
+        navigationIntent = .page(index > pdfPageIndex ? 1 : -1)
         pdfPageIndex = index
         // Record synchronously: switching files before metadata finishes must
         // still restore the most recently requested page.
@@ -721,10 +913,12 @@ final class ImageBrowserStore: ObservableObject {
             pdfReadingHistory.remember(pageIndex: index, for: url)
         }
         loadSelectedPage(preserveViewport: true)
+        scheduleDisplayPrefetch()
     }
 
     private func loadSelectedPage(preserveViewport: Bool = false) {
         guard let url = selectedURL else { return }
+        trashOperationValidity?.invalidate()
         // A print decode belongs to the selected document. Switching images must not
         // later present a print panel for the image the user has already left.
         printPreparationOperation?.cancel()
@@ -845,8 +1039,11 @@ final class ImageBrowserStore: ObservableObject {
     /// Closing a window must cancel work immediately, even if an AppKit sheet
     /// or a pending callback still retains its content and therefore this store.
     func cancelPendingWork() {
+        invalidateDocumentOpen()
         folderScanTask?.cancel()
         folderScanTask = nil
+        folderRefreshTask?.cancel()
+        folderRefreshTask = nil
         scanGeneration += 1
         pendingNavigationRuns.removeAll()
         isScanning = false
@@ -867,19 +1064,30 @@ final class ImageBrowserStore: ObservableObject {
     }
 
     @discardableResult
-    func moveSelectedFileToTrash() throws -> URL? {
-        guard canMoveToTrash, trashCooldown.isReady, let url = selectedURL else { return nil }
-        // Use macOS Trash semantics, including external-volume Trash and errors.
-        // Never fall back to permanent removal if the volume cannot trash a file.
-        var result: NSURL?
-        try FileManager.default.trashItem(at: url, resultingItemURL: &result)
-        trashCooldown.recordRemoval()
-        NotificationCenter.default.post(name: Self.fileTrashed, object: url)
-        return result as URL?
+    func moveSelectedFileToTrash(_ selection: TrashSelection) async throws -> URL? {
+        guard trashSelection == selection, trashCooldown.begin() else { return nil }
+        let validity = FileOperationValidity()
+        trashOperationValidity = validity
+        var moved = false
+        defer {
+            trashOperationValidity = nil
+            trashCooldown.finish(moved: moved)
+        }
+        let result = try await DocumentFileAccess.trash(selection, isValid: { validity.isValid })
+        guard case .moved(let location) = result else { return nil }
+        moved = true
+        await FolderIndexCoordinator.shared.invalidate(selection.url.deletingLastPathComponent())
+        NotificationCenter.default.post(name: Self.fileTrashed, object: selection.url)
+        return location
     }
 
     private func removeTrashedFile(_ url: URL) {
-        if isScanning, url.deletingLastPathComponent() == folderURL { removedDuringScan.insert(url) }
+        if url.deletingLastPathComponent() == folderURL {
+            if isScanning { removedDuringScan.insert(url) }
+            folderRefreshTask?.cancel()
+            folderRefreshTask = nil
+            nextFolderRefresh = 0
+        }
         guard let index = files.firstIndex(where: { $0.url == url }) else { return }
         let activeURL = selectedURL
         files.removeAll { $0.url == url }
@@ -913,7 +1121,9 @@ final class ImageBrowserStore: ObservableObject {
     /// remains on its own high-priority queue.
     private func prefetchNavigationNeighbours(around index: Int) {
         cancelNavigationPrefetches()
-        guard !isCanvasRenderingSuspended, files.indices.contains(index) else { return }
+        guard !isCanvasRenderingSuspended, ImageMemoryCache.shared.allowsPrefetch,
+              files.indices.contains(index) else { return }
+        scheduleDisplayPrefetch()
         let selectedURL = files[index].url
         let neighbourURLs = [index + 1, index - 1]
             .compactMap { files.indices.contains($0) ? files[$0].url : nil }
@@ -926,7 +1136,8 @@ final class ImageBrowserStore: ObservableObject {
             try? await Task.sleep(nanoseconds: 90_000_000)
             guard !Task.isCancelled,
                   let self,
-                  self.selectedURL == selectedURL else { return }
+                  self.selectedURL == selectedURL,
+                  ImageMemoryCache.shared.allowsPrefetch else { return }
 
             self.navigationPrefetchOperations.removeAll(where: \.isFinished)
             for url in neighbourURLs {
@@ -954,6 +1165,52 @@ final class ImageBrowserStore: ObservableObject {
         navigationPrefetchTask = nil
         navigationPrefetchOperations.forEach { $0.cancel() }
         navigationPrefetchOperations.removeAll()
+        displayPrefetchTask?.cancel()
+        displayPrefetchTask = nil
+    }
+
+    func updateRenderBucket(_ pixels: Int, generation: Int) {
+        guard generation == selectionGeneration, renderBucket != pixels else { return }
+        renderBucket = pixels
+        scheduleDisplayPrefetch()
+    }
+
+    private func scheduleDisplayPrefetch() {
+        displayPrefetchTask?.cancel()
+        displayPrefetchTask = nil
+        guard !isCanvasRenderingSuspended, ImageMemoryCache.shared.allowsPrefetch,
+              let navigationIntent, let index = selectedIndex, let renderBucket else { return }
+        let url: URL
+        let page: Int
+        switch navigationIntent {
+        case .file(let offset):
+            let next = index + offset
+            guard files.indices.contains(next) else { return }
+            url = files[next].url
+            page = url.pathExtension.lowercased() == "pdf" ? pdfReadingHistory.pageIndex(for: url) : 0
+        case .page(let offset):
+            let next = pdfPageIndex + offset
+            guard (0..<pdfPageCount).contains(next), let selectedURL else { return }
+            url = selectedURL
+            page = next
+        }
+        let generation = selectionGeneration
+        let request = ImageRenderRequest(url: url, maxPixelSize: renderBucket,
+                                         selectionGeneration: generation, pageIndex: page)
+        displayPrefetchTask = Task(priority: .utility) { [weak self] in
+            do { try await Task.sleep(nanoseconds: 90_000_000) }
+            catch { return }
+            guard self?.selectionGeneration == generation, ImageMemoryCache.shared.allowsPrefetch else { return }
+            _ = await ImageRenderCoordinator.shared.render(request, selection: nil)
+        }
+    }
+
+    func refreshNavigationPrefetchesForMemoryPressure() {
+        if ImageMemoryCache.shared.allowsPrefetch, let selectedIndex {
+            prefetchNavigationNeighbours(around: selectedIndex)
+        } else {
+            cancelNavigationPrefetches()
+        }
     }
 
     private func finishFolderScan(
@@ -962,18 +1219,14 @@ final class ImageBrowserStore: ObservableObject {
     ) {
         isScanning = false
         folderScanTask = nil
+        nextFolderRefresh = ProcessInfo.processInfo.systemUptime + 5
         switch result {
         case .success(var discovered):
             discovered.removeAll { removedDuringScan.contains($0.url) }
             removedDuringScan.removeAll(keepingCapacity: false)
             // Directory browsing skips hidden files. An explicitly opened file
             // still belongs to this window even when enumeration omits it.
-            if let selected = selectedFile, !discovered.contains(where: { $0.url == selected.url }) {
-                let insertion = discovered.firstIndex {
-                    selected.name.localizedStandardCompare($0.name) == .orderedAscending
-                } ?? discovered.endIndex
-                discovered.insert(selected, at: insertion)
-            }
+            retainSelectedFile(in: &discovered)
             if let activeURL = selectedURL ?? preferredURL,
                let index = discovered.firstIndex(where: { $0.url == activeURL }) {
                 files = discovered
@@ -984,12 +1237,14 @@ final class ImageBrowserStore: ObservableObject {
             } else if discovered.isEmpty {
                 files = []
                 selectedIndex = nil
+                pendingNavigationRuns.removeAll()
                 originalPixelSize = nil
                 resetViewport()
                 status = .emptyFolder
             } else {
                 files = discovered
                 select(index: 0)
+                applyPendingNavigation(from: 0)
                 status = nil
             }
         case .failure(let error) where error is CancellationError:
@@ -1007,12 +1262,47 @@ final class ImageBrowserStore: ObservableObject {
         }
     }
 
+    func refreshFolderIndexIfNeeded() {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now >= nextFolderRefresh, !isScanning, folderRefreshTask == nil, let folderURL else { return }
+        nextFolderRefresh = now + 5
+        let generation = scanGeneration
+        folderRefreshTask = Task { [weak self] in
+            let result = await FolderIndexCoordinator.shared.files(in: folderURL)
+            guard !Task.isCancelled, let self, self.scanGeneration == generation else { return }
+            self.folderRefreshTask = nil
+            guard case .success(var discovered) = result else { return }
+            self.retainSelectedFile(in: &discovered)
+            guard discovered != self.files else { return }
+            let selected = self.selectedURL
+            self.files = discovered
+            if let selected, let index = discovered.firstIndex(where: { $0.url == selected }) {
+                self.selectedIndex = index
+                self.prefetchNavigationNeighbours(around: index)
+            } else if !discovered.isEmpty {
+                self.select(index: 0)
+                if self.status == .emptyFolder { self.status = nil }
+            }
+        }
+    }
+
+    private func retainSelectedFile(in files: inout [ImageFile]) {
+        // Keep the explicitly opened file (including hidden files) and current
+        // canvas while the adjacent-file index is being refreshed.
+        guard let selectedFile, !files.contains(where: { $0.url == selectedFile.url }) else { return }
+        let index = files.firstIndex {
+            selectedFile.name.localizedStandardCompare($0.name) == .orderedAscending
+        } ?? files.endIndex
+        files.insert(selectedFile, at: index)
+    }
+
     private func navigate(by offset: Int) {
-        guard let selectedIndex else { return }
-        let destination = selectedIndex + offset
-        if files.indices.contains(destination) {
-            select(index: destination)
+        refreshFolderIndexIfNeeded()
+        if let selectedIndex, files.indices.contains(selectedIndex + offset) {
+            navigationIntent = .file(offset)
+            select(index: selectedIndex + offset)
         } else if isScanning {
+            navigationIntent = .file(offset)
             // `files` temporarily contains just the current file while the
             // parent folder is indexed. The destination is not knowable yet,
             // but the intent is valid and must not be lost.
@@ -1054,10 +1344,8 @@ final class ImageBrowserStore: ObservableObject {
         let rotation = quarterTurn
         let generation = selectionGeneration
         let paperSize = NSPrintInfo.shared.paperSize
-        let printPixelLimit = min(
-            5_120,
-            max(2_048, Int(max(paperSize.width, paperSize.height) / 72 * 300))
-        )
+        let printDemand = max(paperSize.width, paperSize.height) / 72 * 300
+        let printPixelLimit = printDemand.isFinite ? Int(min(5_120, max(2_048, printDemand))) : 2_048
 
         let preparation = BlockOperation()
         preparation.qualityOfService = .userInitiated
@@ -1109,7 +1397,8 @@ final class ImageBrowserStore: ObservableObject {
 /// the image is fitted once to the printer's actual imageable area.
 final class PrintableImageView: NSView {
     static func operation(image: NSImage, printInfo: NSPrintInfo) -> NSPrintOperation {
-        let info = printInfo.copy() as! NSPrintInfo
+        let info = (printInfo.copy() as? NSPrintInfo)
+            ?? NSPrintInfo(dictionary: printInfo.dictionary() as? [NSPrintInfo.AttributeKey: Any] ?? [:])
         info.horizontalPagination = .clip
         info.verticalPagination = .clip
         info.scalingFactor = 1

@@ -1,11 +1,11 @@
 # LumaView release procedure
 
-LumaView 1.3.1 targets **Intel and Apple Silicon Macs** on macOS 12+. The older v1.2.9 installer requires macOS 13+. New builds support separate `arm64` and `x86_64` installers, with an optional Universal installer. Existing published Universal downloads remain unchanged. Complete the Monterey hardware check before describing the minimum as verified.
+Current builds target **Intel and Apple Silicon Macs** on macOS 12+. The older v1.2.9 installer requires macOS 13+. New builds support separate `arm64` and `x86_64` installers, with an optional Universal installer. Existing published Universal downloads remain unchanged. Complete the Monterey hardware check before describing the minimum as verified.
 
 There are two deliberately distinct paths:
 
 - **Transparent public preview (current distribution path):** an
-  ad-hoc-signed DMG plus its SHA-256 file, with the Release and README clearly
+  DMG containing the ad-hoc-signed app plus its SHA-256 file, with the Release and README clearly
   saying that it is not Apple-notarized and explaining the one-time Gatekeeper
   recovery action. This is useful for early open-source testing, but must never
   be presented as a notarized stable release.
@@ -20,10 +20,10 @@ LUMAVIEW_ARCH=arm64 ./Scripts/package-dmg.sh
 LUMAVIEW_ARCH=x86_64 ./Scripts/package-dmg.sh
 ```
 
-This produces `dist/LumaView-<version>-arm64.dmg` and
-`dist/LumaView-<version>-x86_64.dmg`, each with its SHA-256 file.
-Use `LUMAVIEW_ARCH=universal` for the combined installer; it remains the default
-when the variable is omitted. The
+This produces `dist/LumaView-<version>-Mac-AppleSilicon.dmg` and
+`dist/LumaView-<version>-Mac-Intel.dmg`, each with its `.sha256` file.
+Use `LUMAVIEW_ARCH=universal` for `LumaView-<version>-Mac-Universal.dmg`. This
+is the default when the variable is omitted. The
 installer has an original LumaView background, clear drag-to-install guidance,
 and only `LumaView.app` plus an `Applications` shortcut. The script writes its
 Finder presentation deterministically (window, icon locations and image alias),
@@ -43,10 +43,10 @@ Developer ID/notarization is available. Run the full test and packaging gate
 from a clean `main` checkout, then upload both generated installers and their checksums to
 the matching GitHub Release:
 
-- `LumaView-<version>-arm64.dmg` and its `.sha256` file
-- `LumaView-<version>-x86_64.dmg` and its `.sha256` file
+- `LumaView-<version>-Mac-AppleSilicon.dmg` and its `.sha256` file
+- `LumaView-<version>-Mac-Intel.dmg` and its `.sha256` file
 
-Optionally include `LumaView-<version>-universal.dmg` and its checksum for users
+Optionally include `LumaView-<version>-Mac-Universal.dmg` and its checksum for users
 who need one installer for both architectures. Update website and README download
 choices only when those artifacts are actually released, and label Apple Silicon
 and Intel explicitly.
@@ -54,7 +54,9 @@ and Intel explicitly.
 Keep public release notes concise, in English, Simplified Chinese and Japanese: describe the main features and fixes. Keep installation and distribution details in the linked README and this guide; do not duplicate a signing-status section in release notes. Verify the following before publication:
 
 1. macOS 12+ on both **Intel and Apple Silicon** Macs; each package contains exactly its advertised architecture (both slices for Universal). Confirm the current DMG background, website/README compatibility text and social-preview generator match the version being released; do not advertise the new minimum for an older installer.
-2. The DMG is ad-hoc signed and **not Apple-notarized**.
+2. Verify the app inside the final DMG with `codesign --verify --deep --strict
+   --verbose=2`. The app uses ad-hoc signing and is distributed without Apple
+   notarization.
 3. If macOS cannot verify the developer: copy the app to Applications and try
    opening it once. On macOS 12, use **System Preferences → Security & Privacy
    → General → Open Anyway**; on macOS 13+, use **System Settings → Privacy &
@@ -65,7 +67,13 @@ Keep public release notes concise, in English, Simplified Chinese and Japanese: 
 4. The SHA-256 file is attached and matches the DMG. The source commit and
    annotated `vX.Y.Z` tag identify the build.
 
-Keep existing stable assets available. Do not replace a released preview DMG
+Publish the approved preview as a regular public GitHub Release so the app's
+update check can see it. Download the public DMGs and `.sha256` files and
+verify the hashes. Then update the three READMEs and seven-language website,
+regenerate the site, and check the deployed links and the GitHub latest
+release page and API.
+
+Keep existing assets at their published URLs and filenames. Do not replace a released preview DMG
 without a clearly recorded packaging correction; when formal signing becomes
 available, publish a new version rather than rewriting the old artifact.
 

@@ -30,20 +30,19 @@ class LumaDocumentWindow: NSWindow {
     }
 
     func moveSelectedFileToTrash(_ l: L10n) {
-        guard attachedSheet == nil, browser?.canMoveToTrash == true,
-              let url = browser?.selectedURL else { return }
+        guard attachedSheet == nil, let selection = browser?.trashSelection else { return }
         if trashNoticeDefaults.bool(forKey: "luma.trashNoticeAccepted") {
-            trashFile(url, localization: l)
+            trashFile(selection, localization: l)
             return
         }
         let alert = NSAlert()
         alert.messageText = l.text("trash.confirmTitle")
-        alert.informativeText = l.text("trash.confirmMessage", url.lastPathComponent)
+        alert.informativeText = l.text("trash.confirmMessage", selection.url.lastPathComponent)
         alert.addButton(withTitle: l.text("menu.moveToTrash"))
         alert.addButton(withTitle: l.text("button.cancel"))
         presentTrashAlert(alert) { [weak self] response in
             guard response == .alertFirstButtonReturn else { return }
-            self?.trashFile(url, localization: l)
+            self?.trashFile(selection, localization: l)
         }
     }
 
@@ -51,19 +50,25 @@ class LumaDocumentWindow: NSWindow {
         alert.beginSheetModal(for: self, completionHandler: completion)
     }
 
-    private func trashFile(_ url: URL, localization l: L10n) {
+    private func trashFile(_ selection: TrashSelection, localization l: L10n) {
         // A sheet can outlive its original selection or document window.
-        guard browser?.selectedURL == url, browser?.canMoveToTrash == true else { return }
-        do {
-            if try browser?.moveSelectedFileToTrash() != nil {
-                trashNoticeDefaults.set(true, forKey: "luma.trashNoticeAccepted")
+        guard browser?.trashSelection == selection else { return }
+        Task { [weak self, weak browser] in
+            guard let browser else { return }
+            do {
+                if try await browser.moveSelectedFileToTrash(selection) != nil {
+                    self?.trashNoticeDefaults.set(true, forKey: "luma.trashNoticeAccepted")
+                }
+            } catch {
+                guard let self, browser.trashSelection == selection else { return }
+                let changed = error is TrashSelectionChanged
+                if changed { browser.requestOpen(selection.url) }
+                let alert = NSAlert()
+                alert.messageText = l.text("trash.failed")
+                alert.informativeText = changed ? l.text("trash.selectionChanged") : error.localizedDescription
+                alert.addButton(withTitle: l.text("button.ok"))
+                self.presentTrashAlert(alert) { _ in }
             }
-        } catch {
-            let alert = NSAlert()
-            alert.messageText = l.text("trash.failed")
-            alert.informativeText = error.localizedDescription
-            alert.addButton(withTitle: l.text("button.ok"))
-            presentTrashAlert(alert) { _ in }
         }
     }
 

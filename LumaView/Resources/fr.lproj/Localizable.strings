@@ -160,6 +160,7 @@
 "trash.confirmTitle" = "Placer ce fichier dans la corbeille ?";
 "trash.confirmMessage" = "« %@ » sera placé dans la corbeille. Vous pourrez le restaurer dans le Finder. Après cette première confirmation, la touche Supprimer placera immédiatement le fichier actuel dans la corbeille. Maintenir la touche enfoncée ne supprimera pas d’autres fichiers. Attendez au moins 0,8 seconde entre deux suppressions.";
 "trash.failed" = "Impossible de placer le fichier dans la corbeille";
+"trash.selectionChanged" = "Le fichier a changé sur le disque. Vérifiez l’aperçu actualisé avant de le placer dans la corbeille.";
 
 "button.downloadAndQuit" = "Télécharger et quitter";
 
@@ -177,3 +178,4 @@
 "pdf.pageNumber" = "Numéro de page";
 "pdf.go" = "Aller";
 "update.viewVersion" = "Voir la version";
+"window.openingBatch" = "Ouverture de %lld nouvelles fenêtres…";

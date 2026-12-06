@@ -128,8 +128,12 @@ sys.exit(74)  # Stop before any disk-image mounting or publication.
         caller.mkdir()
         marker = self.root / "destination"
         args_file = self.root / "build-arguments.json"
-        for arch, slices in [("universal", "arm64 x86_64"), ("arm64", "arm64"), ("x86_64", "x86_64")]:
-            for name, suffix in [("package-dmg.sh", arch), ("release-notarized-dmg.sh", arch + "-notarized")]:
+        for arch, slices, platform in [
+            ("universal", "arm64 x86_64", "Mac-Universal"),
+            ("arm64", "arm64", "Mac-AppleSilicon"),
+            ("x86_64", "x86_64", "Mac-Intel"),
+        ]:
+            for name, suffix in [("package-dmg.sh", platform), ("release-notarized-dmg.sh", platform + "-Notarized")]:
                 with self.subTest(script=name, architecture=arch):
                     script = self.root / "Scripts" / name
                     shutil.copyfile(source / name, script)

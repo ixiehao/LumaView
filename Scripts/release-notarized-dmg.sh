@@ -47,7 +47,7 @@ build_release_app "$DERIVED_DATA" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual
 
 ditto "$DERIVED_DATA/Build/Products/Release/LumaView.app" "$APP_PATH"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Contents/Info.plist")"
-DMG_PATH="$OUTPUT_DIR/LumaView-$VERSION-$LUMAVIEW_ARCH-notarized.dmg"
+DMG_PATH="$OUTPUT_DIR/LumaView-$VERSION-$LUMAVIEW_PACKAGE_PLATFORM-Notarized.dmg"
 [[ ! -e "$DMG_PATH" && ! -L "$DMG_PATH" && ! -e "$DMG_PATH.sha256" && ! -L "$DMG_PATH.sha256" ]] || {
   print -u2 "Refusing to replace an existing installer or checksum: $DMG_PATH"
   exit 73

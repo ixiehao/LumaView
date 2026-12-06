@@ -3,9 +3,18 @@
 # Source from zsh after setting PROJECT_DIR.
 LUMAVIEW_ARCH="${LUMAVIEW_ARCH:-universal}"
 case "$LUMAVIEW_ARCH" in
-  arm64) LUMAVIEW_BUILD_ARCHS=(arm64) ;;
-  x86_64) LUMAVIEW_BUILD_ARCHS=(x86_64) ;;
-  universal) LUMAVIEW_BUILD_ARCHS=(arm64 x86_64) ;;
+  arm64)
+    LUMAVIEW_BUILD_ARCHS=(arm64)
+    LUMAVIEW_PACKAGE_PLATFORM=Mac-AppleSilicon
+    ;;
+  x86_64)
+    LUMAVIEW_BUILD_ARCHS=(x86_64)
+    LUMAVIEW_PACKAGE_PLATFORM=Mac-Intel
+    ;;
+  universal)
+    LUMAVIEW_BUILD_ARCHS=(arm64 x86_64)
+    LUMAVIEW_PACKAGE_PLATFORM=Mac-Universal
+    ;;
   *) print -u2 "LUMAVIEW_ARCH must be arm64, x86_64, or universal; got: $LUMAVIEW_ARCH"; exit 64 ;;
 esac
 

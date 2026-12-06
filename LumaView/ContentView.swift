@@ -35,7 +35,10 @@ struct ContentView: View {
             // An available-update notice is transient chrome. Overlay it so it
             // never changes the canvas height that the document window locks
             // to the current image aspect ratio.
-            UpdateAvailableBanner(checker: updateChecker, l: l)
+            VStack(spacing: 8) {
+                UpdateAvailableBanner(checker: updateChecker, l: l)
+                OpeningWindowsMessage(notice: LumaViewWindowRegistry.shared.batchOpenNotice, l: l)
+            }
                 .zIndex(1)
         }
         .onDrop(of: [.fileURL], isTargeted: $isDropTarget, perform: receiveDrop(providers:))
@@ -62,21 +65,47 @@ struct ContentView: View {
         guard providers.contains(where: { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }) else { return false }
         dropTask?.cancel()
         let selectionGeneration = browser.selectionGeneration
+        let openRevision = browser.documentOpenRevision
         dropTask = Task { @MainActor [weak browser] in
             let urls = await DocumentDrop.fileURLs(from: providers)
             // A slow provider must not replace a newer drop, a file opened
             // meanwhile, or reopen documents after its window disappeared.
             guard !Task.isCancelled, let browser,
-                  browser.selectionGeneration == selectionGeneration else { return }
+                  browser.selectionGeneration == selectionGeneration,
+                  browser.documentOpenRevision == openRevision else { return }
             if urls.count == 1, let url = urls.first {
-                browser.open(url: url)
+                browser.requestOpen(url)
             } else {
-                let images = urls.filter(ImageFile.canOpen)
-                if images.isEmpty, let url = urls.first { browser.open(url: url) }
-                else { LumaViewWindowRegistry.shared.openDocumentWindows(for: images) }
+                let images = await DocumentFileAccess.probe(or: [URL]()) {
+                    ExternalDocumentOpenRoute.acceptedURLs(from: urls, isCancelled: $0)
+                }
+                guard !Task.isCancelled, browser.selectionGeneration == selectionGeneration,
+                      browser.documentOpenRevision == openRevision else { return }
+                if images.isEmpty, let url = urls.first { browser.requestOpen(url) }
+                else { LumaViewWindowRegistry.shared.openPreparedDocuments(images) }
             }
         }
         return true
+    }
+}
+
+private struct OpeningWindowsMessage: View {
+    @ObservedObject var notice: BatchOpenNotice
+    let l: L10n
+
+    var body: some View {
+        if let count = notice.count {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small).accessibilityHidden(true)
+                Text(l.text("window.openingBatch", count))
+            }
+            .font(.callout)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+            .padding(.top, 8)
+            .allowsHitTesting(false)
+        }
     }
 }
 
@@ -120,7 +149,6 @@ struct LumaWordmark: View {
 enum DocumentDrop {
     static func fileURLs(from providers: [NSItemProvider]) async -> [URL] {
         var urls: [URL] = []
-        var seen = Set<URL>()
         for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
             guard !Task.isCancelled else { return [] }
             let url: URL? = await withCheckedContinuation { continuation in
@@ -131,10 +159,18 @@ enum DocumentDrop {
             }
             guard !Task.isCancelled else { return [] }
             if let url, url.isFileURL {
-                let canonical = url.standardizedFileURL.resolvingSymlinksInPath()
-                if seen.insert(canonical).inserted { urls.append(canonical) }
+                urls.append(url)
             }
         }
-        return urls
+        let droppedURLs = urls
+        let canonicalURLs = await DocumentFileAccess.probe(or: [URL]()) { isCancelled in
+            var seen = Set<URL>()
+            return droppedURLs.compactMap { url in
+                guard !isCancelled() else { return nil }
+                let canonical = url.standardizedFileURL.resolvingSymlinksInPath()
+                return seen.insert(canonical).inserted ? canonical : nil
+            }
+        }
+        return Task.isCancelled ? [] : canonicalURLs
     }
 }

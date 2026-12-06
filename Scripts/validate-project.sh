@@ -85,7 +85,7 @@ if [[ "${LUMAVIEW_RUN_STRESS_TEST:-0}" == "1" ]]; then
     -framework ImageIO \
     -framework UniformTypeIdentifiers
 
-  /usr/bin/time -l "$STRESS_BINARY"
+  LUMAVIEW_RENDER_METRICS=1 /usr/bin/time -l "$STRESS_BINARY"
 else
   print "Skipping optional 5K stress gate (set LUMAVIEW_RUN_STRESS_TEST=1 to run it)."
 fi

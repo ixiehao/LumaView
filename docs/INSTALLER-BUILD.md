@@ -10,8 +10,8 @@ LUMAVIEW_ARCH=arm64 ./Scripts/package-dmg.sh
 LUMAVIEW_ARCH=x86_64 ./Scripts/package-dmg.sh
 ```
 
-These produce `LumaView-<version>-arm64.dmg` for Apple Silicon and
-`LumaView-<version>-x86_64.dmg` for Intel, each with a SHA-256 file. Both build
+These produce `LumaView-<version>-Mac-AppleSilicon.dmg` for Apple Silicon and
+`LumaView-<version>-Mac-Intel.dmg` for Intel, each with a SHA-256 file. Both build
 from the same Swift sources. Only the selected machine-code slice is shipped;
 there is no duplicate architecture-specific UI or image pipeline to maintain.
 `LUMAVIEW_ARCH=universal` remains available and is the default for existing

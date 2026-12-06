@@ -284,6 +284,11 @@ private final class ImageLRUCache {
 final class ImageMemoryCache: @unchecked Sendable {
     static let shared = ImageMemoryCache()
 
+    private let pressureLock = NSLock()
+    private var renderGeneration: UInt64 = 0
+    private var previewGeneration: UInt64 = 0
+    private var prefetchPaused = false
+
     private let navigationPreviews = ImageLRUCache(costLimit: 24 * 1024 * 1024, countLimit: 4)
     private let renderedImages = ImageLRUCache(costLimit: 120 * 1024 * 1024, countLimit: 10)
     // Navigation is initiated on the main actor. Keep a tiny path → validated
@@ -298,10 +303,47 @@ final class ImageMemoryCache: @unchecked Sendable {
 
     private init() {}
 
+    var allowsPrefetch: Bool {
+        pressureLock.lock()
+        defer { pressureLock.unlock() }
+        return !prefetchPaused
+    }
+
+    var renderWriteGeneration: UInt64 {
+        pressureLock.lock()
+        defer { pressureLock.unlock() }
+        return renderGeneration
+    }
+
+    var previewWriteGeneration: UInt64 {
+        pressureLock.lock()
+        defer { pressureLock.unlock() }
+        return previewGeneration
+    }
+
+    func handleMemoryPressure(_ event: DispatchSource.MemoryPressureEvent) {
+        pressureLock.lock()
+        defer { pressureLock.unlock() }
+        if event.contains(.critical) {
+            prefetchPaused = true
+            previewGeneration &+= 1
+            removeNavigationPreviews()
+        } else if event.contains(.normal) && !event.contains(.warning) {
+            prefetchPaused = false
+        }
+        if event.contains(.critical) || event.contains(.warning) {
+            renderGeneration &+= 1
+            renderedImages.removeAll()
+        }
+    }
+
     func navigationPreview(for url: URL, cacheKey: NSString? = nil) -> NSImage? {
         let key = cacheKey ?? Self.cacheKey(for: url)
+        pressureLock.lock()
+        defer { pressureLock.unlock() }
+        guard !prefetchPaused else { return nil }
         let image = navigationPreviews.image(for: key)
-        updateNavigationKey(key, for: url, if: image != nil)
+        if image != nil { updateNavigationKey(key, for: url) }
         return image
     }
 
@@ -331,24 +373,48 @@ final class ImageMemoryCache: @unchecked Sendable {
         return nil
     }
 
-    func storeNavigationPreview(_ image: NSImage, for url: URL, pixelSize: Int, cacheKey: NSString? = nil) {
+    func storeNavigationPreview(_ image: NSImage, for url: URL, pixelSize: Int,
+                                cacheKey: NSString? = nil, generation: UInt64? = nil,
+                                isCancelled: ImageCancellationProbe = { false }) {
         let key = cacheKey ?? Self.cacheKey(for: url)
+        let cost = Self.byteCost(for: image, fallbackPixelSize: pixelSize)
+        pressureLock.lock()
+        defer { pressureLock.unlock() }
+        guard !isCancelled(), !prefetchPaused, generation == nil || generation == previewGeneration else { return }
         navigationPreviews.insert(
             image,
             for: key,
-            cost: Self.byteCost(for: image, fallbackPixelSize: pixelSize)
+            cost: cost
         )
-        updateNavigationKey(key, for: url, if: true)
+        updateNavigationKey(key, for: url)
     }
 
     func renderedImage(for key: NSString) -> NSImage? { renderedImages.image(for: key) }
 
-    func storeRenderedImage(_ image: NSImage, for key: NSString, pixelSize: Int) {
-        renderedImages.insert(image, for: key, cost: Self.byteCost(for: image, fallbackPixelSize: pixelSize))
+    func storeRenderedImage(_ image: NSImage, for key: NSString, pixelSize: Int, generation: UInt64,
+                            isCancelled: ImageCancellationProbe = { false }) {
+        let cost = Self.byteCost(for: image, fallbackPixelSize: pixelSize)
+        pressureLock.lock()
+        defer { pressureLock.unlock() }
+        guard !isCancelled(), generation == renderGeneration, !prefetchPaused else { return }
+        renderedImages.insert(image, for: key, cost: cost)
     }
 
-    func clearRenderedImages() { renderedImages.removeAll() }
+    func clearRenderedImages() {
+        pressureLock.lock()
+        defer { pressureLock.unlock() }
+        renderGeneration &+= 1
+        renderedImages.removeAll()
+    }
+
     func clearNavigationPreviews() {
+        pressureLock.lock()
+        defer { pressureLock.unlock() }
+        previewGeneration &+= 1
+        removeNavigationPreviews()
+    }
+
+    private func removeNavigationPreviews() {
         navigationPreviews.removeAll()
         navigationKeyLock.lock()
         navigationKeysByPath.removeAll(keepingCapacity: false)
@@ -358,7 +424,7 @@ final class ImageMemoryCache: @unchecked Sendable {
 
     func clearAll() {
         clearNavigationPreviews()
-        renderedImages.removeAll()
+        clearRenderedImages()
     }
 
     var navigationIndexCount: Int {
@@ -371,24 +437,42 @@ final class ImageMemoryCache: @unchecked Sendable {
     /// Including the filesystem identity, modification time and size prevents stale pixels
     /// being reused while retaining a lightweight, memory-only cache.
     static func cacheKey(for url: URL) -> NSString {
-        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
-        var key = fileFingerprint(for: url, attributes: attributes)
-        if url.pathExtension.lowercased() == "sketch", attributes?[.type] as? FileAttributeType == .typeDirectory {
+        (try? observedFingerprint(for: url) as NSString) ?? url.path as NSString
+    }
+
+    static func observedFingerprint(for url: URL) throws -> String {
+        let attributes = try fileStatus(at: url)
+        var key = fileFingerprint(for: url, status: attributes)
+        if url.pathExtension.lowercased() == "sketch", attributes.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR) {
             // Updating a file inside an existing package does not necessarily
             // change the package directory's modification date.
             for name in ["preview.png", "preview.jpg", "preview.jpeg"] {
                 let preview = url.appendingPathComponent("previews/\(name)").resolvingSymlinksInPath()
-                key += "|\(fileFingerprint(for: preview, attributes: try? FileManager.default.attributesOfItem(atPath: preview.path)))"
+                let fingerprint = (try? fileStatus(at: preview)).map { fileFingerprint(for: preview, status: $0) }
+                key += "|\(fingerprint ?? preview.path)"
             }
         }
-        return key as NSString
+        return key
     }
 
-    private static func fileFingerprint(for url: URL, attributes: [FileAttributeKey: Any]?) -> String {
-        let identifier = (attributes?[.systemFileNumber] as? NSNumber)?.stringValue ?? ""
-        let modified = (attributes?[.modificationDate] as? Date)?.timeIntervalSinceReferenceDate ?? 0
-        let size = (attributes?[.size] as? NSNumber)?.intValue ?? 0
-        return "\(url.path)|\(identifier)|\(modified)|\(size)"
+    private static func fileStatus(at url: URL) throws -> stat {
+        var status = stat()
+        let result = url.withUnsafeFileSystemRepresentation { path in
+            path.map { lstat($0, &status) } ?? -1
+        }
+        guard result == 0 else {
+            let code = errno
+            if code == ENOENT { throw CocoaError(.fileReadNoSuchFile) }
+            throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+        }
+        return status
+    }
+
+    private static func fileFingerprint(for url: URL, status: stat) -> String {
+        let modified = status.st_mtimespec
+        let changed = status.st_ctimespec
+        return "\(url.path)|\(status.st_dev)|\(status.st_ino)|\(status.st_mode)|\(status.st_size)|"
+            + "\(modified.tv_sec).\(modified.tv_nsec)|\(changed.tv_sec).\(changed.tv_nsec)"
     }
 
     private static func pathKey(for url: URL) -> String {
@@ -397,22 +481,17 @@ final class ImageMemoryCache: @unchecked Sendable {
         url.standardizedFileURL.path
     }
 
-    private func updateNavigationKey(_ key: NSString, for url: URL, if shouldStore: Bool) {
+    private func updateNavigationKey(_ key: NSString, for url: URL) {
         let path = Self.pathKey(for: url)
         navigationKeyLock.lock()
         defer { navigationKeyLock.unlock() }
-        if shouldStore {
-            navigationKeysByPath[path] = key
-            navigationKeyCounter &+= 1
-            navigationKeyAccess[path] = navigationKeyCounter
-            while navigationKeysByPath.count > navigationKeyCountLimit,
-                  let oldest = navigationKeyAccess.min(by: { $0.value < $1.value })?.key {
-                navigationKeysByPath.removeValue(forKey: oldest)
-                navigationKeyAccess.removeValue(forKey: oldest)
-            }
-        } else {
-            navigationKeysByPath.removeValue(forKey: path)
-            navigationKeyAccess.removeValue(forKey: path)
+        navigationKeysByPath[path] = key
+        navigationKeyCounter &+= 1
+        navigationKeyAccess[path] = navigationKeyCounter
+        while navigationKeysByPath.count > navigationKeyCountLimit,
+              let oldest = navigationKeyAccess.min(by: { $0.value < $1.value })?.key {
+            navigationKeysByPath.removeValue(forKey: oldest)
+            navigationKeyAccess.removeValue(forKey: oldest)
         }
     }
 
@@ -471,7 +550,7 @@ enum ImageDecodeQueue {
     }()
 }
 
-struct ImageRenderRequest: Hashable {
+struct ImageRenderRequest: Hashable, Sendable {
     let url: URL?
     let maxPixelSize: Int
     let selectionGeneration: Int
@@ -487,9 +566,275 @@ struct ImageRenderRequest: Hashable {
     }
 }
 
+struct PreparedImageRender: Sendable {
+    let request: ImageRenderRequest
+    let fingerprint: String?
+
+    var cacheKey: String? {
+        fingerprint.map { "\($0)#\(request.maxPixelSize)#page:\(request.pageIndex)" }
+    }
+
+    var estimatedBytes: Int {
+        // Square, potentially high-bit-depth pixels. This is an admission
+        // estimate for in-flight work; the LRU separately counts actual bytes.
+        request.maxPixelSize * request.maxPixelSize * 8
+    }
+
+    init(_ request: ImageRenderRequest) {
+        self.request = request
+        fingerprint = request.url.flatMap { try? ImageMemoryCache.observedFingerprint(for: $0) }
+    }
+}
+
+enum ImageRenderDelivery: Sendable {
+    case rendered(RenderedImageFrame)
+    case failed(ImagePreviewFailure, sourceFingerprint: String? = nil)
+    case cancelled
+}
+
+actor ImageRenderCoordinator {
+    static let shared = ImageRenderCoordinator()
+
+    private struct Consumer: Sendable {
+        let completion: CheckedContinuation<ImageRenderDelivery, Never>
+        let selection: ImageRenderMetrics.Selection?
+        let requestedAt: TimeInterval
+    }
+
+    private struct Job {
+        let id: UUID
+        let prepared: PreparedImageRender
+        var consumers: [UUID: Consumer]
+        var isVisible: Bool { consumers.values.contains { $0.selection != nil } }
+    }
+
+    private struct Running {
+        let operation: BlockOperation
+        let bytes: Int
+    }
+
+    private let byteLimit: Int
+    private let queue: OperationQueue
+    typealias Decode = @Sendable (PreparedImageRender, @escaping ImageCancellationProbe, () -> Void) -> ImageRenderDelivery
+    private let decode: Decode
+    private var jobs: [String: Job] = [:]
+    private var pending: [String] = []
+    private var running: [UUID: Running] = [:]
+
+    init(byteLimit: Int = ImageRenderCoordinator.defaultByteLimit, queue: OperationQueue = ImageDecodeQueue.renders,
+         decode: @escaping Decode = {
+             ImageDecoder.deliver($0, isCancelled: $1, willDecode: $2)
+         }) {
+        self.byteLimit = byteLimit
+        self.queue = queue
+        self.decode = decode
+    }
+
+    static let defaultByteLimit = Int(min(256, max(64, ProcessInfo.processInfo.physicalMemory / (32 * 1_024 * 1_024))))
+        * 1_024 * 1_024
+
+    func render(_ request: ImageRenderRequest, selection: ImageRenderMetrics.Selection?) async -> ImageRenderDelivery {
+        let requestedAt = ProcessInfo.processInfo.systemUptime
+        guard !Task.isCancelled, request.url != nil else { return .cancelled }
+        let prepared = await DocumentFileAccess.probe(or: nil as PreparedImageRender?) { _ in
+            PreparedImageRender(request)
+        }
+        guard let prepared else { return .cancelled }
+        return await submit(prepared, selection: selection, requestedAt: requestedAt)
+    }
+
+    func submit(_ prepared: PreparedImageRender, selection: ImageRenderMetrics.Selection?,
+                requestedAt: TimeInterval = ProcessInfo.processInfo.systemUptime) async -> ImageRenderDelivery {
+        guard !Task.isCancelled, selection != nil || ImageMemoryCache.shared.allowsPrefetch else { return .cancelled }
+        if let fingerprint = prepared.fingerprint, let key = prepared.cacheKey,
+           let image = ImageMemoryCache.shared.renderedImage(for: key as NSString) {
+            return .rendered(RenderedImageFrame(image: image, sourceFingerprint: fingerprint))
+        }
+        let id = UUID()
+        let key = prepared.cacheKey ?? id.uuidString
+        return await withTaskCancellationHandler(operation: {
+            await withCheckedContinuation { continuation in
+                guard !Task.isCancelled else { return continuation.resume(returning: .cancelled) }
+                let consumer = Consumer(completion: continuation, selection: selection, requestedAt: requestedAt)
+                if jobs[key] != nil {
+                    jobs[key]?.consumers[id] = consumer
+                } else {
+                    jobs[key] = Job(id: UUID(), prepared: prepared, consumers: [id: consumer])
+                    pending.append(key)
+                }
+                startReadyJobs()
+            }
+        }, onCancel: {
+            Task { await self.cancel(key: key, consumerID: id) }
+        })
+    }
+
+    func consumerCount(for prepared: PreparedImageRender) -> Int {
+        prepared.cacheKey.flatMap { jobs[$0]?.consumers.count } ?? 0
+    }
+
+    var availableOpeningSlots: Int {
+        guard ImageMemoryCache.shared.allowsPrefetch else { return 0 }
+        // A 2K high-bit-depth allocation approximates the normal first canvas.
+        let estimatedFirstFrame = 2_048 * 2_048 * 8
+        return max(0, (byteLimit - occupiedBytes) / estimatedFirstFrame)
+    }
+
+    private var occupiedBytes: Int { running.values.reduce(0) { $0 + $1.bytes } }
+
+    private func startReadyJobs() {
+        while running.count < queue.maxConcurrentOperationCount {
+            let visible = pending.firstIndex { jobs[$0]?.isVisible == true }
+            // Leave room for a visible job when one speculative decode is running.
+            guard let index = visible ?? (running.isEmpty && !pending.isEmpty ? pending.startIndex : nil)
+            else { return }
+            let key = pending[index]
+            guard let job = jobs[key] else { pending.remove(at: index); continue }
+            let bytes = job.prepared.estimatedBytes
+            // One oversized request can use an idle queue, including on small Macs.
+            guard running.isEmpty || bytes <= byteLimit - occupiedBytes else { return }
+            pending.remove(at: index)
+            start(job, key: key, bytes: bytes)
+        }
+    }
+
+    private func start(_ job: Job, key: String, bytes: Int) {
+        let operation = BlockOperation()
+        operation.qualityOfService = job.isVisible ? .userInitiated : .utility
+        let cancellation = ImageOperationCancellation(operation)
+        let metrics = ImageRenderMetrics.shared
+        let consumer = job.consumers.values.filter { $0.selection != nil }.min { $0.requestedAt < $1.requestedAt }
+        let prepared = job.prepared
+        let id = job.id
+        let decode = self.decode
+        let queuedAt = consumer?.requestedAt ?? ProcessInfo.processInfo.systemUptime
+        operation.addExecutionBlock {
+            let startedAt = ProcessInfo.processInfo.systemUptime
+            var didDecode = false
+            let outcome = autoreleasepool {
+                decode(prepared, { cancellation.isCancelled }, { didDecode = true })
+            }
+            if let selection = consumer?.selection {
+                metrics?.record(selection, queued: startedAt - queuedAt,
+                                occupied: ProcessInfo.processInfo.systemUptime - startedAt,
+                                decoded: didDecode, cancelled: cancellation.isCancelled)
+            }
+            Task { await self.finish(key: key, jobID: id, outcome: outcome) }
+        }
+        operation.completionBlock = { [weak operation] in
+            if operation?.isCancelled == true {
+                // A cancelled BlockOperation may never run its execution block.
+                Task { await self.finish(key: key, jobID: id, outcome: .cancelled) }
+            }
+        }
+        running[id] = Running(operation: operation, bytes: bytes)
+        queue.addOperation(operation)
+    }
+
+    private func cancel(key: String, consumerID: UUID) {
+        guard var job = jobs[key], let consumer = job.consumers.removeValue(forKey: consumerID) else { return }
+        consumer.completion.resume(returning: .cancelled)
+        if job.consumers.isEmpty {
+            jobs.removeValue(forKey: key)
+            pending.removeAll { $0 == key }
+            running[job.id]?.operation.cancel()
+        } else {
+            jobs[key] = job
+        }
+        startReadyJobs()
+    }
+
+    private func finish(key: String, jobID: UUID, outcome: ImageRenderDelivery) {
+        guard running.removeValue(forKey: jobID) != nil else { return }
+        if let job = jobs[key], job.id == jobID {
+            jobs.removeValue(forKey: key)
+            for consumer in job.consumers.values {
+                consumer.completion.resume(returning: outcome)
+            }
+        }
+        startReadyJobs()
+    }
+}
+
+/// Opt-in diagnostics. The samples carry no file paths or image contents.
+final class ImageRenderMetrics: @unchecked Sendable {
+    static let shared = ProcessInfo.processInfo.environment["LUMAVIEW_RENDER_METRICS"] == "1"
+        ? ImageRenderMetrics() : nil
+
+    struct Selection: Hashable, Sendable {
+        let window: UUID
+        let generation: Int
+    }
+
+    private struct Sample {
+        let selection: Selection
+        let queued: TimeInterval
+        let occupied: TimeInterval
+        let decoded: Bool
+        let cancelled: Bool
+    }
+
+    private let lock = NSLock()
+    private var samples: [Sample] = []
+    private var pdfOpenTimes: [TimeInterval] = []
+    private var pdfDrawTimes: [TimeInterval] = []
+    private var omitted = 0
+
+    func record(_ selection: Selection, queued: TimeInterval, occupied: TimeInterval, decoded: Bool, cancelled: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard samples.count < 16_384 else { omitted += 1; return }
+        samples.append(Sample(selection: selection, queued: queued, occupied: occupied, decoded: decoded, cancelled: cancelled))
+    }
+
+    func summary() -> String {
+        lock.lock()
+        let recorded = samples
+        let omitted = omitted
+        let pdfOpenTimes = pdfOpenTimes
+        let pdfDrawTimes = pdfDrawTimes
+        lock.unlock()
+        guard !recorded.isEmpty else { return "Render metrics: no operation started" }
+        let selections = Dictionary(grouping: recorded, by: \.selection)
+        let decodes = selections.values.map { $0.filter(\.decoded).count }
+        let latestByWindow = Dictionary(grouping: recorded, by: { $0.selection.window }).mapValues {
+            $0.map(\.selection.generation).max() ?? 0
+        }
+        let latestQueue = recorded.filter { $0.selection.generation == latestByWindow[$0.selection.window] }.map(\.queued)
+        let cancelled = recorded.filter(\.cancelled).map(\.occupied)
+        let pdfTiming = pdfOpenTimes.isEmpty ? "" :
+            "; PDF open p95 \(Self.milliseconds(pdfOpenTimes)), page draw p95 \(Self.milliseconds(pdfDrawTimes))"
+        return "Render metrics: \(recorded.count) started jobs, \(selections.count) measured selections"
+            + ", \(decodes.filter { $0 > 1 }.count) with multiple decodes, max \(decodes.max() ?? 0) decodes/selection"
+            + ", latest queue p95 \(Self.milliseconds(latestQueue)), cancelled slot p95 \(Self.milliseconds(cancelled))"
+            + ", \(cancelled.count) cancelled in a slot, \(omitted) omitted" + pdfTiming
+    }
+
+    func recordPDF(open: TimeInterval, draw: TimeInterval) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard pdfOpenTimes.count < 16_384 else { return }
+        pdfOpenTimes.append(open)
+        pdfDrawTimes.append(draw)
+    }
+
+    private static func milliseconds(_ times: [TimeInterval]) -> String {
+        guard !times.isEmpty else { return "n/a" }
+        let sorted = times.sorted()
+        let index = max(0, Int((Double(sorted.count) * 0.95).rounded(.up)) - 1)
+        return String(format: "%.1f ms", sorted[index] * 1_000)
+    }
+}
+
 struct ImageDocumentMetadata {
     let pixelSize: CGSize?
     let pageCount: Int
+}
+
+struct RenderedImageFrame: @unchecked Sendable {
+    // The bitmap-backed image is fully initialized and never mutated after decoding.
+    let image: NSImage
+    let sourceFingerprint: String?
 }
 
 enum ImagePreviewFailure: String, CaseIterable, Sendable {
@@ -535,8 +880,10 @@ enum ImageDecoder {
     }
 
     private static func pdfPageSize(_ page: CGPDFPage) -> CGSize? {
-        let size = page.getBoxRect(.cropBox).size
-        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0,
+        let rect = page.getBoxRect(.cropBox)
+        let size = rect.size
+        guard rect.origin.x.isFinite, rect.origin.y.isFinite,
+              size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0,
               size.width * size.height <= CGFloat(maximumFallbackSourcePixels) else { return nil }
         return abs(page.rotationAngle % 180) == 90
             ? CGSize(width: size.height, height: size.width) : size
@@ -591,14 +938,17 @@ enum ImageDecoder {
         maxPixelSize: Int = 1_024,
         isCancelled: @escaping ImageCancellationProbe = { false }
     ) -> NSImage? {
-        guard !isCancelled() else { return nil }
+        let cache = ImageMemoryCache.shared
+        let generation = cache.previewWriteGeneration
+        guard !isCancelled(), cache.allowsPrefetch else { return nil }
         // Keep the fingerprint captured before decoding. If an editor replaces
         // the file during the decode, old pixels must not acquire its new key.
         // This also avoids repeating filesystem metadata I/O on cache insertion.
         let key = ImageMemoryCache.cacheKey(for: url)
-        if let cached = ImageMemoryCache.shared.navigationPreview(for: url, cacheKey: key) { return cached }
+        if let cached = cache.navigationPreview(for: url, cacheKey: key) { return cached }
         guard let image = decode(url: url, maxPixelSize: maxPixelSize, isCancelled: isCancelled), !isCancelled() else { return nil }
-        ImageMemoryCache.shared.storeNavigationPreview(image, for: url, pixelSize: maxPixelSize, cacheKey: key)
+        cache.storeNavigationPreview(image, for: url, pixelSize: maxPixelSize, cacheKey: key, generation: generation,
+                                     isCancelled: isCancelled)
         return image
     }
 
@@ -606,13 +956,52 @@ enum ImageDecoder {
         for request: ImageRenderRequest,
         isCancelled: @escaping ImageCancellationProbe = { false }
     ) -> NSImage? {
+        renderedFrame(for: request, isCancelled: isCancelled)?.image
+    }
+
+    static func renderedFrame(
+        for request: ImageRenderRequest,
+        isCancelled: @escaping ImageCancellationProbe = { false },
+        willDecode: () -> Void = {}
+    ) -> RenderedImageFrame? {
         guard !isCancelled() else { return nil }
+        return renderedFrame(PreparedImageRender(request), isCancelled: isCancelled, willDecode: willDecode)
+    }
+
+    private static func renderedFrame(
+        _ prepared: PreparedImageRender, isCancelled: @escaping ImageCancellationProbe,
+        willDecode: () -> Void
+    ) -> RenderedImageFrame? {
+        guard !isCancelled() else { return nil }
+        let request = prepared.request
         guard let url = request.url else { return nil }
-        let key = "\(ImageMemoryCache.cacheKey(for: url))#\(request.maxPixelSize)#page:\(request.pageIndex)" as NSString
-        if let cached = ImageMemoryCache.shared.renderedImage(for: key) { return cached }
+        let cache = ImageMemoryCache.shared
+        let generation = cache.renderWriteGeneration
+        let fingerprint = prepared.fingerprint
+        let key = prepared.cacheKey.map { $0 as NSString }
+        if let key, let cached = cache.renderedImage(for: key) {
+            return RenderedImageFrame(image: cached, sourceFingerprint: fingerprint)
+        }
+        willDecode()
         guard let image = decode(url: url, maxPixelSize: request.maxPixelSize, pageIndex: request.pageIndex, isCancelled: isCancelled), !isCancelled() else { return nil }
-        ImageMemoryCache.shared.storeRenderedImage(image, for: key, pixelSize: request.maxPixelSize)
-        return image
+        if let key {
+            cache.storeRenderedImage(image, for: key, pixelSize: request.maxPixelSize, generation: generation,
+                                     isCancelled: isCancelled)
+        }
+        return RenderedImageFrame(image: image, sourceFingerprint: fingerprint)
+    }
+
+    static func deliver(_ prepared: PreparedImageRender, isCancelled: @escaping ImageCancellationProbe,
+                        willDecode: () -> Void) -> ImageRenderDelivery {
+        // Admission can wait behind a different file. Recheck identity when
+        // reading the pixels so a replaced file cannot be cached as its predecessor.
+        guard !isCancelled(), let url = prepared.request.url else { return .cancelled }
+        let current = PreparedImageRender(prepared.request)
+        if let frame = renderedFrame(current, isCancelled: isCancelled, willDecode: willDecode) {
+            return .rendered(frame)
+        }
+        guard !isCancelled() else { return .cancelled }
+        return .failed(previewFailure(for: url), sourceFingerprint: current.fingerprint)
     }
 
     /// A print representation is deliberately separate from the screen cache:
@@ -696,14 +1085,22 @@ enum ImageDecoder {
         url: URL, pageIndex: Int, maxPixelSize: Int,
         isCancelled: ImageCancellationProbe
     ) -> NSImage? {
-        guard !isCancelled(), fallbackSourceIsWithinBudget(url),
-              let document = CGPDFDocument(url as CFURL), document.isUnlocked,
+        guard !isCancelled(), fallbackSourceIsWithinBudget(url) else { return nil }
+        let metrics = ImageRenderMetrics.shared
+        let openStart = metrics.map { _ in ProcessInfo.processInfo.systemUptime }
+        let document = CGPDFDocument(url as CFURL)
+        let openedAt = openStart.map { _ in ProcessInfo.processInfo.systemUptime }
+        guard let document, document.isUnlocked,
               (0..<document.numberOfPages).contains(pageIndex),
               let page = document.page(at: pageIndex + 1), let size = pdfPageSize(page),
               !isCancelled() else { return nil }
-        let scale = CGFloat(max(1, min(maxPixelSize, 5_120))) / max(size.width, size.height)
-        let width = max(1, Int((size.width * scale).rounded()))
-        let height = max(1, Int((size.height * scale).rounded()))
+        let longestEdge = max(size.width, size.height)
+        let target = CGFloat(max(1, min(maxPixelSize, 5_120)))
+        let width = max(1, Int((size.width / longestEdge * target).rounded()))
+        let height = max(1, Int((size.height / longestEdge * target).rounded()))
+        let scaleX = CGFloat(width) / size.width
+        let scaleY = CGFloat(height) / size.height
+        guard scaleX.isFinite, scaleY.isFinite else { return nil }
         guard let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(),
@@ -715,12 +1112,16 @@ enum ImageDecoder {
         // getDrawingTransform centres small pages without enlarging them.
         // First map crop/rotation into page points, then explicitly scale those
         // points to the bitmap; otherwise Retina/zoom renders acquire white rails.
-        context.scaleBy(x: CGFloat(width) / size.width, y: CGFloat(height) / size.height)
+        context.scaleBy(x: scaleX, y: scaleY)
         context.concatenate(page.getDrawingTransform(
             .cropBox, rect: CGRect(origin: .zero, size: size), rotate: 0, preserveAspectRatio: true
         ))
         guard !isCancelled() else { return nil }
+        let drawStart = metrics.map { _ in ProcessInfo.processInfo.systemUptime }
         context.drawPDFPage(page)
+        if let openStart, let openedAt, let drawStart {
+            metrics?.recordPDF(open: openedAt - openStart, draw: ProcessInfo.processInfo.systemUptime - drawStart)
+        }
         guard !isCancelled(), let bitmap = context.makeImage() else { return nil }
         return NSImage(cgImage: bitmap, size: .zero)
     }

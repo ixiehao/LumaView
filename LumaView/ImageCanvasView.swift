@@ -14,16 +14,23 @@ struct DecodedCanvasImage: @unchecked Sendable {
     let image: NSImage?
 }
 
-// One reader belongs to one window and keeps only the current decoded frame.
-actor AnimatedImageReader {
+@globalActor
+actor AnimatedImageDecodeActor {
+    static let shared = AnimatedImageDecodeActor()
+}
+
+// Each playback owns one reader. The shared actor serializes source creation,
+// header reads and frame decoding across windows, away from the main actor.
+@AnimatedImageDecodeActor
+final class AnimatedImageReader {
     private let source: CGImageSource
-    let count: Int
-    let loops: Int
+    nonisolated let count: Int
+    nonisolated let loops: Int
     private let dictionaryKey: String
 
     init?(url: URL) {
         let ext = url.pathExtension.lowercased()
-        guard ext == "gif" || ext == "webp",
+        guard !Task.isCancelled, ext == "gif" || ext == "webp",
               let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               CGImageSourceGetCount(source) > 1 else { return nil }
         self.source = source
@@ -42,6 +49,7 @@ actor AnimatedImageReader {
     }
 
     func frame(at index: Int, maxPixelSize: Int) -> DecodedCanvasImage {
+        guard !Task.isCancelled, (0..<count).contains(index) else { return DecodedCanvasImage(image: nil) }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
@@ -51,6 +59,11 @@ actor AnimatedImageReader {
         let frame = CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary)
         return DecodedCanvasImage(image: frame.map { NSImage(cgImage: $0, size: .zero) })
     }
+}
+
+private struct CanvasAnimationTask: Hashable {
+    let render: CanvasRenderTask
+    let reduceMotion: Bool
 }
 
 struct ImageCanvasView: View {
@@ -67,7 +80,7 @@ struct ImageCanvasView: View {
     @State private var isLoading = false
     @State private var activeRequest: ImageRenderRequest?
     @State private var previewSuppressedGeneration: Int?
-    @State private var renderOperation: Operation?
+    @State private var metricsWindow = UUID()
     @State private var statusIsRecent = true
     @State private var statusIsHovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -106,7 +119,7 @@ struct ImageCanvasView: View {
                         .accessibilityHidden(true)
                 } else if isCurrentImage, let image {
                     imageViewport(
-                        animatedGeneration == browser.selectionGeneration ? (animatedImage ?? image) : image,
+                        !reduceMotion && animatedGeneration == browser.selectionGeneration ? (animatedImage ?? image) : image,
                         in: geometry.size,
                         rotation: rotation,
                         absoluteZoomPercent: renderedZoomPercent
@@ -153,21 +166,23 @@ struct ImageCanvasView: View {
                     return
                 }
                 guard request.url != nil else {
-                    loadImage(for: request)
+                    prepareImageLoad(for: request)
                     return
                 }
+                browser.updateRenderBucket(request.maxPixelSize, generation: request.selectionGeneration)
                 prepareImageLoad(for: request)
                 // Fast arrow-key navigation should settle on the newest request before
                 // consuming the single large-image worker with an intermediate frame.
                 try? await Task.sleep(nanoseconds: 55_000_000)
                 guard !Task.isCancelled else { return }
-                loadImage(for: request)
+                await loadImage(for: request)
             }
-            .task(id: renderTask) {
+            .task(id: CanvasAnimationTask(render: renderTask, reduceMotion: reduceMotion)) {
+                guard !Task.isCancelled else { return }
                 animatedImage = nil
                 animatedGeneration = nil
-                guard !renderTask.isSuspended, let url = request.url,
-                      let reader = AnimatedImageReader(url: url) else { return }
+                guard !reduceMotion, !renderTask.isSuspended, let url = request.url,
+                      let reader = await AnimatedImageReader(url: url), !Task.isCancelled else { return }
                 let count = reader.count
                 let loops = reader.loops
                 var index = 0
@@ -434,7 +449,8 @@ struct ImageCanvasView: View {
         // its axes, while the normal cap still bounds memory use.
         let zoomDemand = min(max(browser.zoom, 1), 4)
         let longestCanvasEdge = max(container.width, container.height)
-        let calculatedTarget = Int(longestCanvasEdge * displayScale * zoomDemand * 1.25)
+        let demand = longestCanvasEdge * displayScale * zoomDemand * 1.25
+        let calculatedTarget = demand.isFinite ? Int(min(5_120, max(1_024, demand))) : 1_024
         return ImageRenderRequest(
             url: browser.selectedURL,
             maxPixelSize: calculatedTarget,
@@ -445,7 +461,6 @@ struct ImageCanvasView: View {
 
     private func prepareImageLoad(for request: ImageRenderRequest) {
         guard activeRequest != request else { return }
-        renderOperation?.cancel()
         if activeRequest?.url == request.url,
            activeRequest?.selectionGeneration != request.selectionGeneration {
             // A same-path reopen may follow an external edit. Do not stamp an
@@ -478,8 +493,6 @@ struct ImageCanvasView: View {
     }
 
     private func releaseDisplayedImage() {
-        renderOperation?.cancel()
-        renderOperation = nil
         activeRequest = nil
         image = nil
         animatedImage = nil
@@ -490,49 +503,35 @@ struct ImageCanvasView: View {
         isLoading = false
     }
 
-    private func loadImage(for request: ImageRenderRequest) {
-        prepareImageLoad(for: request)
-        guard request.url != nil else {
+    private func loadImage(for request: ImageRenderRequest) async {
+        let selection = ImageRenderMetrics.Selection(window: metricsWindow, generation: request.selectionGeneration)
+        let outcome = await ImageRenderCoordinator.shared.render(request, selection: selection)
+        guard !Task.isCancelled, activeRequest == request, !browser.isCanvasRenderingSuspended,
+              browser.selectionGeneration == request.selectionGeneration,
+              browser.selectedURL == request.url else { return }
+        switch outcome {
+        case .rendered(let decoded):
+            image = decoded.image
+            browser.reportDisplayedFingerprint(decoded.sourceFingerprint)
+            displayedURL = request.url
+            displayedGeneration = request.selectionGeneration
+            decodedURL = request.url
+            browser.reportImageLoadResult(isAvailable: true)
+        case .failed(let failure, let fingerprint):
+            // A failed resolution upgrade leaves an already decoded image usable.
+            if decodedURL != request.url {
+                image = nil
+                displayedURL = nil
+                displayedGeneration = nil
+                // A visible error state also identifies the file being shown,
+                // so a damaged but still present image can be moved to Trash.
+                browser.reportDisplayedFingerprint(fingerprint)
+            }
+            browser.reportImageLoadResult(isAvailable: image != nil, failure: failure)
+        case .cancelled:
             return
         }
-        let operation = BlockOperation()
-        let cancellation = ImageOperationCancellation(operation)
-        let operationID = ObjectIdentifier(operation)
-        operation.addExecutionBlock {
-            guard !cancellation.isCancelled else { return }
-            let decoded = DecodedCanvasImage(image: autoreleasepool {
-                guard !cancellation.isCancelled else { return nil }
-                return ImageDecoder.renderedImage(for: request, isCancelled: {
-                    cancellation.isCancelled
-                })
-            })
-            guard !cancellation.isCancelled else { return }
-            let failure = decoded.image == nil ? request.url.map(ImageDecoder.previewFailure) : nil
-            DispatchQueue.main.async {
-                guard renderOperation.map(ObjectIdentifier.init) == operationID, activeRequest == request,
-                      browser.selectionGeneration == request.selectionGeneration,
-                      browser.selectedURL == request.url,
-                      !cancellation.isCancelled else { return }
-                // A failed resolution upgrade should not erase an already
-                // usable image. A new URL still reports its normal decode error.
-                if let decodedImage = decoded.image {
-                    image = decodedImage
-                    displayedURL = request.url
-                    displayedGeneration = request.selectionGeneration
-                    decodedURL = request.url
-                } else if decodedURL != request.url {
-                    // A navigation preview is only a bridge, not proof that
-                    // this file still decodes successfully.
-                    image = nil
-                    displayedURL = nil
-                    displayedGeneration = nil
-                }
-                isLoading = false
-                browser.reportImageLoadResult(isAvailable: image != nil, failure: failure)
-            }
-        }
-        renderOperation = operation
-        ImageDecodeQueue.renders.addOperation(operation)
+        isLoading = false
     }
 }
 

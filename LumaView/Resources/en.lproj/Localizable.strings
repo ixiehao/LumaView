@@ -160,6 +160,7 @@
 "trash.confirmTitle" = "Move this file to Trash?";
 "trash.confirmMessage" = "“%@” will be moved to Trash. You can restore it in Finder. After this first confirmation, pressing Delete moves the current file to Trash immediately. Holding the key will not delete more files. Allow at least 0.8 seconds between deletions.";
 "trash.failed" = "Couldn’t move the file to Trash";
+"trash.selectionChanged" = "The file changed on disk. Review the refreshed preview before moving it to the Trash.";
 
 "button.downloadAndQuit" = "Go to Download and Quit";
 
@@ -177,3 +178,4 @@
 "pdf.pageNumber" = "Page number";
 "pdf.go" = "Go";
 "update.viewVersion" = "View Version";
+"window.openingBatch" = "Opening %lld new windows…";

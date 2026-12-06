@@ -94,6 +94,8 @@ struct StressHarness {
         }
         let hotMilliseconds = Date().timeIntervalSince(hotStart) * 1_000
         let fiveKBaselines = try benchmarkFiveKWindows(fixture.fiveKWindowSources)
+        try measurePDFPages(in: root)
+        let renderMetrics = await benchmarkRenderQueue(fixture.fiveKWindowSources)
 
         return """
         PASS  catalog: \(expectedCount) images + \(ignoredFileCount) ignored files, scan \(format(scanSeconds))s
@@ -102,8 +104,83 @@ struct StressHarness {
         PASS  renders: 120 adaptive decodes in \(format(renderSeconds))s; 4K decode in \(format(fourKSeconds))s; 1,000 hot cache reads in \(String(format: "%.1f", hotMilliseconds))ms
         PASS  limits: 1 utility prefetch worker, 2 visible-image workers, 24 MiB navigation-preview cache, 120 MiB render cache, 5K decode ceiling
         \(fiveKBaselines.joined(separator: "\n"))
+        \(renderMetrics)
         INFO  GPU baseline: LumaView owns no Metal textures directly; use Instruments → Metal System Trace on the GUI app to record Core Animation texture allocation alongside these RSS results.
         """
+    }
+
+    private static func measurePDFPages(in root: URL) throws {
+        let url = root.appendingPathComponent("render-metrics.pdf")
+        var page = CGRect(x: 0, y: 0, width: 612, height: 792)
+        guard let context = CGContext(url as CFURL, mediaBox: &page, nil) else {
+            throw NSError(domain: "LumaViewStress", code: 7, userInfo: [NSLocalizedDescriptionKey: "Could not create PDF fixture"])
+        }
+        for index in 0..<8 {
+            context.beginPDFPage(nil)
+            context.setFillColor(gray: CGFloat(index) / 8, alpha: 1)
+            context.fill(page.insetBy(dx: 24, dy: 24))
+            context.endPDFPage()
+        }
+        context.closePDF()
+        for index in 0..<8 {
+            let rendered = ImageDecoder.renderedFrame(for: ImageRenderRequest(url: url, maxPixelSize: 1_536,
+                                                                             pageIndex: index))
+            try require(rendered != nil, "Synthetic PDF page \(index) failed to decode")
+        }
+    }
+
+    /// Exercise the same queue and cancellation boundary as the viewer. The
+    /// second request for one selection simulates a render bucket change.
+    private static func benchmarkRenderQueue(_ sources: [URL]) async -> String {
+        guard let metrics = ImageRenderMetrics.shared else { return "" }
+        ImageMemoryCache.shared.clearAll()
+        let window = UUID()
+        let group = DispatchGroup()
+        var previous: BlockOperation?
+        for index in 0...7 {
+            let request = ImageRenderRequest(url: sources[index], maxPixelSize: 5_120, selectionGeneration: index)
+            if index < 7 {
+                previous?.cancel()
+                previous = enqueueMeasuredRender(request, window: window, group: group, metrics: metrics)
+                try? await Task.sleep(nanoseconds: 12_000_000)
+            } else {
+                previous?.cancel()
+                _ = enqueueMeasuredRender(request, window: window, group: group, metrics: metrics)
+            }
+        }
+        await withCheckedContinuation { continuation in
+            group.notify(queue: .global()) { continuation.resume() }
+        }
+        let resized = ImageRenderRequest(url: sources[7], maxPixelSize: 3_072, selectionGeneration: 7)
+        _ = enqueueMeasuredRender(resized, window: window, group: group, metrics: metrics)
+        await withCheckedContinuation { continuation in
+            group.notify(queue: .global()) { continuation.resume() }
+        }
+        return metrics.summary()
+    }
+
+    private static func enqueueMeasuredRender(
+        _ request: ImageRenderRequest, window: UUID, group: DispatchGroup, metrics: ImageRenderMetrics
+    ) -> BlockOperation {
+        let operation = BlockOperation()
+        let cancellation = ImageOperationCancellation(operation)
+        let selection = ImageRenderMetrics.Selection(window: window, generation: request.selectionGeneration)
+        let queuedAt = ProcessInfo.processInfo.systemUptime
+        group.enter()
+        operation.completionBlock = { group.leave() }
+        operation.addExecutionBlock {
+            let startedAt = ProcessInfo.processInfo.systemUptime
+            var didDecode = false
+            _ = autoreleasepool {
+                ImageDecoder.renderedFrame(for: request, isCancelled: { cancellation.isCancelled },
+                                           willDecode: { didDecode = true })
+            }
+            metrics.record(selection, queued: startedAt - queuedAt,
+                           occupied: ProcessInfo.processInfo.systemUptime - startedAt,
+                           decoded: didDecode, cancelled: cancellation.isCancelled)
+        }
+        ImageDecodeQueue.renders.addOperation(operation)
+        return operation
     }
 
     private static func makeFixture(in root: URL) throws -> (seed: URL, large: URL, fiveKWindowSources: [URL]) {

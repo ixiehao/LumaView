@@ -17,6 +17,7 @@ final class LumaViewCoreTests: XCTestCase {
         defer { store.cancelPendingWork() }
         store.open(file: a)
         try await Self.waitForScan(store)
+        _ = try Self.displayTrashSelection(in: store)
         let window = TrashNoticeTestWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200),
             styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -41,13 +42,62 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: b.path))
 
         // Failure must keep both selection and first-use guidance intact.
+        _ = try Self.displayTrashSelection(in: store)
         window.moveSelectedFileToTrash(l)
         try FileManager.default.removeItem(at: b)
         window.response?(.alertFirstButtonReturn)
+        try await Self.waitForTrashAlert(window, count: 4)
         XCTAssertEqual(window.alerts.last?.messageText, l.text("trash.failed"))
         XCTAssertEqual(store.selectedURL, b)
         XCTAssertFalse(window.trashNoticeDefaults.bool(forKey: "luma.trashNoticeAccepted"))
         XCTAssertFalse(window.isVisible)
+    }
+
+    @MainActor
+    func testTrashConfirmationRejectsReplacementAtTheSamePath() async throws {
+        let url = directory.appendingPathComponent("replace.png")
+        let original = directory.appendingPathComponent("original.png")
+        try makePNG(at: url, width: 8, height: 8)
+        let store = ImageBrowserStore(trashCooldown: TrashCooldown())
+        defer { store.cancelPendingWork() }
+        store.open(file: url)
+        try await Self.waitForScan(store)
+        _ = try Self.displayTrashSelection(in: store)
+        let window = TrashNoticeTestWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200),
+            styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.browser = store
+        let suite = "LumaViewTrashTests-\(UUID().uuidString)"
+        window.trashNoticeDefaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { window.trashNoticeDefaults.removePersistentDomain(forName: suite); window.close() }
+        let l = L10n(language: .english)
+        window.moveSelectedFileToTrash(l)
+        XCTAssertEqual(window.alerts.count, 1)
+
+        try FileManager.default.moveItem(at: url, to: original)
+        try makePNG(at: url, width: 16, height: 16)
+        let replacement = try Data(contentsOf: url)
+        window.response?(.alertFirstButtonReturn)
+        try await Self.waitForTrashAlert(window, count: 2)
+        XCTAssertEqual(window.alerts.last?.informativeText, l.text("trash.selectionChanged"))
+        XCTAssertEqual(try Data(contentsOf: url), replacement)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: original.path))
+        XCTAssertFalse(window.trashNoticeDefaults.bool(forKey: "luma.trashNoticeAccepted"))
+    }
+
+    @MainActor
+    private static func displayTrashSelection(in store: ImageBrowserStore) throws -> TrashSelection {
+        let url = try XCTUnwrap(store.selectedURL)
+        store.reportDisplayedFingerprint(try ImageMemoryCache.observedFingerprint(for: url))
+        return try XCTUnwrap(store.trashSelection)
+    }
+
+    @MainActor
+    private static func waitForTrashAlert(_ window: TrashNoticeTestWindow, count: Int) async throws {
+        for _ in 0..<100 where window.alerts.count < count {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertEqual(window.alerts.count, count)
     }
 
     @MainActor
@@ -65,7 +115,8 @@ final class LumaViewCoreTests: XCTestCase {
         var trashed: [URL] = []
         defer { for url in trashed { try? FileManager.default.removeItem(at: url) } }
 
-        let location = try XCTUnwrap(first.moveSelectedFileToTrash())
+        let firstRemoval = try await first.moveSelectedFileToTrash(Self.displayTrashSelection(in: first))
+        let location = try XCTUnwrap(firstRemoval)
         trashed.append(location)
         XCTAssertFalse(FileManager.default.fileExists(atPath: urls[1].path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: location.path), "The file must remain recoverable in Trash")
@@ -75,11 +126,13 @@ final class LumaViewCoreTests: XCTestCase {
 
         first.select(index: 0)
         uptime += 1
-        trashed.append(try XCTUnwrap(first.moveSelectedFileToTrash()))
+        let secondRemoval = try await first.moveSelectedFileToTrash(Self.displayTrashSelection(in: first))
+        trashed.append(try XCTUnwrap(secondRemoval))
         XCTAssertEqual(second.selectedURL, urls[2], "Removing a preceding file must not change another window's selection")
         XCTAssertEqual(second.selectedIndex, 0)
         uptime += 1
-        trashed.append(try XCTUnwrap(first.moveSelectedFileToTrash()))
+        let thirdRemoval = try await first.moveSelectedFileToTrash(Self.displayTrashSelection(in: first))
+        trashed.append(try XCTUnwrap(thirdRemoval))
         for store in [first, second] {
             XCTAssertTrue(store.files.isEmpty)
             XCTAssertNil(store.selectedURL)
@@ -101,18 +154,23 @@ final class LumaViewCoreTests: XCTestCase {
         try await Self.waitForScan(first); try await Self.waitForScan(second)
         var trashed: [URL] = []
         defer { for url in trashed { try? FileManager.default.removeItem(at: url) } }
-        trashed.append(try XCTUnwrap(first.moveSelectedFileToTrash()))
-        XCTAssertNil(try second.moveSelectedFileToTrash())
+        let firstRemoval = try await first.moveSelectedFileToTrash(Self.displayTrashSelection(in: first))
+        trashed.append(try XCTUnwrap(firstRemoval))
+        let blockedSecond = try await second.moveSelectedFileToTrash(Self.displayTrashSelection(in: second))
+        XCTAssertNil(blockedSecond)
         uptime = 0.79
-        XCTAssertNil(try first.moveSelectedFileToTrash())
+        let blockedFirst = try await first.moveSelectedFileToTrash(Self.displayTrashSelection(in: first))
+        XCTAssertNil(blockedFirst)
         XCTAssertTrue(FileManager.default.fileExists(atPath: urls[1].path))
         XCTAssertEqual(first.selectedURL, urls[1])
         uptime = 0.81
-        trashed.append(try XCTUnwrap(second.moveSelectedFileToTrash()))
+        let secondRemoval = try await second.moveSelectedFileToTrash(Self.displayTrashSelection(in: second))
+        trashed.append(try XCTUnwrap(secondRemoval))
         XCTAssertFalse(FileManager.default.fileExists(atPath: urls[1].path))
         XCTAssertEqual(first.selectedURL, urls[2])
         uptime = 1.59
-        XCTAssertNil(try first.moveSelectedFileToTrash(), "Ignored presses must not queue a later deletion")
+        let blockedAgain = try await first.moveSelectedFileToTrash(Self.displayTrashSelection(in: first))
+        XCTAssertNil(blockedAgain, "Ignored presses must not queue a later deletion")
         XCTAssertTrue(FileManager.default.fileExists(atPath: urls[2].path))
     }
 
@@ -125,8 +183,14 @@ final class LumaViewCoreTests: XCTestCase {
         store.open(file: url)
         XCTAssertFalse(store.canMoveToTrash, "Wait until folder indexing finishes")
         try await Self.waitForScan(store)
+        let selection = try Self.displayTrashSelection(in: store)
         try FileManager.default.removeItem(at: url)
-        XCTAssertThrowsError(try store.moveSelectedFileToTrash())
+        do {
+            _ = try await store.moveSelectedFileToTrash(selection)
+            XCTFail("Missing file should fail the Trash operation")
+        } catch {
+            XCTAssertTrue(error is CocoaError)
+        }
         XCTAssertEqual(store.selectedURL, url)
         XCTAssertEqual(store.files.count, 1)
     }
@@ -139,6 +203,7 @@ final class LumaViewCoreTests: XCTestCase {
         defer { store.cancelPendingWork() }
         store.open(file: url)
         try await Self.waitForScan(store)
+        _ = try Self.displayTrashSelection(in: store)
         let window = TrashKeyboardTestWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200),
             styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -214,8 +279,9 @@ final class LumaViewCoreTests: XCTestCase {
         for (format, encoded) in fixtures {
             let url = directory.appendingPathComponent("animated.\(format)")
             try XCTUnwrap(Data(base64Encoded: encoded)).write(to: url)
-            let reader = try XCTUnwrap(AnimatedImageReader(url: url), "\(format) should have multiple frames")
-            let count = await reader.count
+            let openedReader = await AnimatedImageReader(url: url)
+            let reader = try XCTUnwrap(openedReader, "\(format) should have multiple frames")
+            let count = reader.count
             let delay = await reader.delay(at: 0)
             XCTAssertEqual(count, 4, format)
             XCTAssertEqual(delay, 0.5, accuracy: 0.02, format)
@@ -535,9 +601,10 @@ final class LumaViewCoreTests: XCTestCase {
 
         // `application(_:open:)` may arrive before didFinishLaunching.  The
         // same canonical document sent twice must still create just one window.
-        XCTAssertTrue(router.receive([first, unsupported, first]))
-        XCTAssertFalse(router.receive([unsupported]))
-        XCTAssertTrue(router.finishLaunching(alsoOpening: [second]).count == 2)
+        XCTAssertTrue(router.receiveAccepted(ExternalDocumentOpenRoute.acceptedURLs(from: [first, unsupported, first])))
+        XCTAssertFalse(router.receiveAccepted(ExternalDocumentOpenRoute.acceptedURLs(from: [unsupported])))
+        XCTAssertTrue(router.receiveAccepted(ExternalDocumentOpenRoute.acceptedURLs(from: [second])))
+        XCTAssertTrue(router.finishLaunching().count == 2)
         XCTAssertEqual(recorder.batches.count, 1)
         XCTAssertEqual(recorder.batches[0], [
             first.standardizedFileURL.resolvingSymlinksInPath(),
@@ -547,7 +614,7 @@ final class LumaViewCoreTests: XCTestCase {
         // Once running, Finder's classic `openFile` / `openFiles` callbacks
         // route directly to the registry; they must not recreate a welcome
         // window or wait for another launch phase.
-        XCTAssertTrue(router.receive([first]))
+        XCTAssertTrue(router.receiveAccepted(ExternalDocumentOpenRoute.acceptedURLs(from: [first])))
         XCTAssertEqual(recorder.batches.count, 2)
         XCTAssertEqual(recorder.batches[1], [first.standardizedFileURL.resolvingSymlinksInPath()])
         XCTAssertTrue(router.hasAcceptedDocument)
@@ -563,6 +630,154 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(ImageDecodeQueue.prints.maxConcurrentOperationCount, 1)
         XCTAssertEqual(ImageDecoder.maximumFallbackSourceBytes, 128 * 1024 * 1024)
         XCTAssertEqual(ImageDecoder.maximumFallbackSourcePixels, 48_000_000)
+    }
+
+    func testIdenticalRenderRequestsShareDecodeAndCancellationIsPerConsumer() async throws {
+        let url = directory.appendingPathComponent("coalesced.png")
+        try makePNG(at: url, width: 8, height: 8)
+        let prepared = PreparedImageRender(ImageRenderRequest(url: url, maxPixelSize: 1_024))
+        let selected = ImageRenderMetrics.Selection(window: UUID(), generation: 1)
+        let counter = TestRequestCounter()
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 2
+        let coordinator = ImageRenderCoordinator(queue: queue) { _, isCancelled, didDecode in
+            counter.increment()
+            didDecode()
+            _ = release.wait(timeout: .now() + 3)
+            return isCancelled() ? .cancelled : .failed(.cannotDecode)
+        }
+        let first = Task { await coordinator.submit(prepared, selection: selected) }
+        let second = Task { await coordinator.submit(prepared, selection: selected) }
+        defer { first.cancel(); second.cancel() }
+        try await Self.waitUntil { await coordinator.consumerCount(for: prepared) == 2 && counter.value == 1 }
+        first.cancel()
+        guard case .cancelled = await first.value else { return XCTFail("First client was not cancelled") }
+        release.signal()
+        guard case .failed(.cannotDecode, _) = await second.value else { return XCTFail("Second client lost its result") }
+        XCTAssertEqual(counter.value, 1)
+    }
+
+    func testCancelledDecodeKeepsBudgetUntilUnderlyingWorkFinishes() async throws {
+        let firstURL = directory.appendingPathComponent("first-budget.png")
+        let secondURL = directory.appendingPathComponent("second-budget.png")
+        try makePNG(at: firstURL, width: 8, height: 8)
+        try makePNG(at: secondURL, width: 8, height: 8)
+        let firstRequest = PreparedImageRender(ImageRenderRequest(url: firstURL, maxPixelSize: 1_024))
+        let secondRequest = PreparedImageRender(ImageRenderRequest(url: secondURL, maxPixelSize: 1_024))
+        let selected = ImageRenderMetrics.Selection(window: UUID(), generation: 1)
+        let counter = TestRequestCounter()
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 2
+        let coordinator = ImageRenderCoordinator(byteLimit: firstRequest.estimatedBytes, queue: queue) {
+            prepared, isCancelled, _ in
+            counter.increment()
+            if prepared.request.url == firstURL { _ = release.wait(timeout: .now() + 3) }
+            return isCancelled() ? .cancelled : .failed(.cannotDecode)
+        }
+        let first = Task { await coordinator.submit(firstRequest, selection: selected) }
+        defer { first.cancel() }
+        // The first must hold the only available byte reservation before cancellation.
+        try await Self.waitUntil { await coordinator.consumerCount(for: firstRequest) == 1 && counter.value == 1 }
+        let second = Task { await coordinator.submit(secondRequest, selection: selected) }
+        defer { second.cancel() }
+        first.cancel()
+        guard case .cancelled = await first.value else { return XCTFail("First client was not cancelled") }
+        try await Self.waitUntil { await coordinator.consumerCount(for: secondRequest) == 1 }
+        XCTAssertEqual(counter.value, 1)
+        release.signal()
+        guard case .failed(.cannotDecode, _) = await second.value else { return XCTFail("Latest request should run") }
+        XCTAssertEqual(counter.value, 2)
+    }
+
+    @MainActor
+    private static func waitUntil(_ condition: () async -> Bool) async throws {
+        for _ in 0..<200 {
+            if await condition() { return }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTFail("Timed out waiting for the requested operation state")
+    }
+
+    func testFolderSnapshotInvalidatesAfterExternalChanges() async throws {
+        let first = directory.appendingPathComponent("01.png")
+        let second = directory.appendingPathComponent("02.png")
+        try makePNG(at: first, width: 8, height: 8)
+        let coordinator = FolderIndexCoordinator()
+        let initial = try await coordinator.files(in: directory).get().map(\.name)
+        let reused = try await coordinator.files(in: directory).get().map(\.name)
+        XCTAssertEqual(initial, ["01.png"])
+        XCTAssertEqual(reused, initial)
+        try makePNG(at: second, width: 8, height: 8)
+        let refreshed = try await coordinator.files(in: directory).get().map(\.name)
+        XCTAssertEqual(refreshed, ["01.png", "02.png"])
+    }
+
+    @MainActor
+    func testLatestBackgroundOpenWinsAndCloseDiscardsPendingOpen() async throws {
+        let a = directory.appendingPathComponent("first.png")
+        let b = directory.appendingPathComponent("latest.png")
+        try makePNG(at: a, width: 8, height: 8)
+        try makePNG(at: b, width: 16, height: 16)
+        let store = ImageBrowserStore()
+        defer { store.cancelPendingWork() }
+        store.requestOpen(a)
+        store.requestOpen(b)
+        try await Self.waitUntil { store.selectedURL == b.standardizedFileURL.resolvingSymlinksInPath() }
+        try await Self.waitForScan(store)
+        store.requestOpen(a)
+        store.cancelPendingWork()
+        // Drain background probes before checking that no cancelled request committed.
+        _ = await DocumentFileAccess.probe(or: false) { _ in true }
+        await Task.yield()
+        XCTAssertEqual(store.selectedURL, b.standardizedFileURL.resolvingSymlinksInPath())
+    }
+
+    @MainActor
+    func testPDFPrefetchUsesCurrentBucketAndRecentPageDirection() async throws {
+        let url = directory.appendingPathComponent("prefetch.pdf")
+        try makePDF(at: url, pageCount: 4)
+        let store = ImageBrowserStore()
+        defer { store.cancelPendingWork() }
+        store.open(file: url)
+        try await Self.waitUntil { store.pdfPageCount == 4 }
+        let canonical = try XCTUnwrap(store.selectedURL)
+        let upcoming = PreparedImageRender(ImageRenderRequest(url: canonical, maxPixelSize: 1_536, pageIndex: 2))
+        let previous = PreparedImageRender(ImageRenderRequest(url: canonical, maxPixelSize: 1_536, pageIndex: 0))
+        let upcomingKey = try XCTUnwrap(upcoming.cacheKey) as NSString
+        let previousKey = try XCTUnwrap(previous.cacheKey) as NSString
+        store.updateRenderBucket(1_536, generation: store.selectionGeneration)
+        store.nextPage()
+        try await Self.waitUntil { ImageMemoryCache.shared.renderedImage(for: upcomingKey) != nil }
+        XCTAssertNil(ImageMemoryCache.shared.renderedImage(for: previousKey))
+        XCTAssertEqual(store.pdfPageIndex, 1)
+    }
+
+    @MainActor
+    func testNormalMemoryPressureRearmsVisibleNeighbourPrefetch() async throws {
+        let a = directory.appendingPathComponent("01.png")
+        let b = directory.appendingPathComponent("02.png")
+        try makePNG(at: a, width: 8, height: 8)
+        try makePNG(at: b, width: 8, height: 8)
+        let store = ImageBrowserStore()
+        let cache = ImageMemoryCache.shared
+        cache.handleMemoryPressure(.critical)
+        defer {
+            store.cancelPendingWork()
+            cache.handleMemoryPressure(.normal)
+            cache.clearAll()
+        }
+        store.open(file: a)
+        try await Self.waitForScan(store)
+        let nextURL = b.standardizedFileURL.resolvingSymlinksInPath()
+        XCTAssertNil(cache.hotNavigationPreview(for: nextURL))
+        cache.handleMemoryPressure(.normal)
+        store.refreshNavigationPrefetchesForMemoryPressure()
+        try await Self.waitUntil { cache.hotNavigationPreview(for: nextURL) != nil }
+        XCTAssertEqual(store.selectedURL, a.standardizedFileURL.resolvingSymlinksInPath())
     }
 
     func testRotationToolbarUsesDistinctOutlineAssets() {
@@ -795,6 +1010,51 @@ final class LumaViewCoreTests: XCTestCase {
                 zoom: 1
             ))
         }
+    }
+
+    func testMemoryPressureClearsCachesBySeverityAndRejectsOldWrites() throws {
+        let cache = ImageMemoryCache.shared
+        cache.handleMemoryPressure(.normal)
+        cache.clearAll()
+        defer {
+            cache.handleMemoryPressure(.normal)
+            cache.clearAll()
+        }
+        let url = directory.appendingPathComponent("pressure.png")
+        try makePNG(at: url, width: 8, height: 8)
+        let image = try XCTUnwrap(ImageDecoder.navigationPreview(for: url))
+        let key = "pressure-render" as NSString
+        let initialRender = cache.renderWriteGeneration
+        let initialPreview = cache.previewWriteGeneration
+        cache.storeRenderedImage(image, for: key, pixelSize: 8, generation: initialRender)
+        XCTAssertNotNil(cache.renderedImage(for: key))
+
+        cache.handleMemoryPressure(.warning)
+        XCTAssertTrue(cache.allowsPrefetch)
+        XCTAssertNil(cache.renderedImage(for: key))
+        XCTAssertTrue(cache.hotNavigationPreview(for: url) === image)
+        cache.storeRenderedImage(image, for: key, pixelSize: 8, generation: initialRender)
+        XCTAssertNil(cache.renderedImage(for: key))
+        let secondRender = cache.renderWriteGeneration
+        cache.storeRenderedImage(image, for: key, pixelSize: 8, generation: secondRender)
+        XCTAssertNotNil(cache.renderedImage(for: key))
+
+        cache.handleMemoryPressure(.critical)
+        XCTAssertFalse(cache.allowsPrefetch)
+        XCTAssertNil(cache.renderedImage(for: key))
+        XCTAssertNil(cache.hotNavigationPreview(for: url))
+        XCTAssertNil(ImageDecoder.navigationPreview(for: url))
+        let request = ImageRenderRequest(url: url, maxPixelSize: 1_024)
+        XCTAssertNotNil(ImageDecoder.renderedImage(for: request), "Visible decoding remains available")
+
+        cache.handleMemoryPressure(.normal)
+        XCTAssertTrue(cache.allowsPrefetch)
+        cache.storeNavigationPreview(image, for: url, pixelSize: 8, generation: initialPreview)
+        cache.storeRenderedImage(image, for: key, pixelSize: 8, generation: secondRender)
+        XCTAssertNil(cache.hotNavigationPreview(for: url))
+        XCTAssertNil(cache.renderedImage(for: key))
+        XCTAssertNotNil(ImageDecoder.navigationPreview(for: url))
+        XCTAssertNotNil(cache.hotNavigationPreview(for: url))
     }
 
     func testNavigationPreviewCacheInvalidatesWhenFileChanges() throws {

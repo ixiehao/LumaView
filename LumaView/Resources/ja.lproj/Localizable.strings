@@ -160,6 +160,7 @@
 "trash.confirmTitle" = "このファイルをゴミ箱に入れますか？";
 "trash.confirmMessage" = "「%@」をゴミ箱に移動します。Finder で元に戻せます。今回の確認後は、Delete キーを押すと現在のファイルがすぐにゴミ箱に移動します。キーを押し続けても、ほかのファイルは削除されません。 次の削除まで 0.8 秒以上の間隔が必要です。";
 "trash.failed" = "ファイルをゴミ箱に移動できませんでした";
+"trash.selectionChanged" = "ディスク上のファイルが変更されました。ゴミ箱に移動する前に、更新されたプレビューを確認してください。";
 
 "button.downloadAndQuit" = "ダウンロードへ進んで終了";
 
@@ -177,3 +178,4 @@
 "pdf.pageNumber" = "ページ番号";
 "pdf.go" = "移動";
 "update.viewVersion" = "新バージョンを表示";
+"window.openingBatch" = "新しいウインドウを %lld 件開いています…";

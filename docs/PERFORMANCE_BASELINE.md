@@ -4,6 +4,38 @@ This is a reproducible decode-and-navigation baseline, not a promise that all
 machines will produce the same numbers. It is intentionally checked into the
 project so regressions can be compared with a known run.
 
+## Render scheduling
+
+The optional stress gate includes a 5K JPEG selection burst and a deliberate
+second size bucket for the last selection. It reports actual decode starts per
+selection, p95 queue delay for the latest measured selection, and p95 slot time
+for cancelled jobs that started. It also times `CGPDFDocument` creation and
+`drawPDFPage` separately on a synthetic eight-page PDF.
+
+On 2026-12-06, the arm64 macOS 27.2.1 stress run observed 25.8 ms p95
+queue delay for the latest selection and 68.1 ms p95 occupied time for
+cancelled jobs that started. The deliberately resized selection performed
+two decodes. PDF document open was 0.2 ms p95 and page draw was 1.3 ms p95
+for this simple fixture. These queue samples use the underlying render
+workers so they can be compared across scheduling changes.
+
+To measure real window behavior, run a development copy with
+`LUMAVIEW_RENDER_METRICS=1` and quit it normally to emit the process summary.
+Measure cold opens, repeated arrow keys, and mixed-size PDF pages separately.
+
+On 2026-12-07, real-window traces on arm64 macOS 27.2.1 showed two actual
+decodes in all six cold image opens where metadata resized the window across a
+512-pixel bucket boundary. The 800 × 600 same-bucket control decoded once.
+Metadata arrived 18–122 ms after the first decode job completed. The trace
+measured job timing. A first-visible-frame comparison requires a separate A/B
+run. Version 1.3.7 keeps the current first-frame policy.
+
+A separate single-window sequence included 27 JPEG navigation inputs and
+advanced through a mixed-size PDF to page 11. Five visible jobs started.
+None was observed cancelled in a slot, and the final selection queued for
+about 0.14 ms. This trace leaves multi-window contention and heavier files
+unmeasured. Version 1.3.7 keeps its queue settings.
+
 ## 2026-10-15 — Apple M1 Pro / 16 GiB / macOS 27.0.1
 
 To run the current version of the same harness:

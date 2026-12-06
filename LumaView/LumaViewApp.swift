@@ -306,13 +306,13 @@ enum MainMenuLocalization {
 /// this independent of `NSApplicationDelegate` makes the LaunchServices paths
 /// testable without fabricating an Apple event in an XCTest process.
 enum ExternalDocumentOpenRoute {
-    static func acceptedURLs(from urls: [URL]) -> [URL] {
+    static func acceptedURLs(from urls: [URL], isCancelled: ImageCancellationProbe = { false }) -> [URL] {
         var seen = Set<URL>()
-        return urls
-            .filter(\.isFileURL)
-            .map { $0.standardizedFileURL.resolvingSymlinksInPath() }
-            .filter(ImageFile.canOpen)
-            .filter { seen.insert($0).inserted }
+        return urls.compactMap { url in
+            guard !isCancelled(), case .file(let canonical) = DocumentOpenTarget.inspect(url, allowsFolders: false),
+                  seen.insert(canonical).inserted else { return nil }
+            return canonical
+        }
     }
 }
 
@@ -332,14 +332,13 @@ final class ExternalDocumentOpenRouter {
     }
 
     @discardableResult
-    func receive(_ urls: [URL]) -> Bool {
-        let accepted = ExternalDocumentOpenRoute.acceptedURLs(from: urls)
-        guard !accepted.isEmpty else { return false }
+    func receiveAccepted(_ urls: [URL]) -> Bool {
+        guard !urls.isEmpty else { return false }
         hasAcceptedDocument = true
         if hasFinishedLaunching {
-            deliver(accepted)
+            deliver(urls)
         } else {
-            pendingURLs.append(contentsOf: accepted)
+            pendingURLs.append(contentsOf: urls)
         }
         return true
     }
@@ -348,10 +347,11 @@ final class ExternalDocumentOpenRouter {
     /// the welcome window.  The batch is also delivered here; callers must not
     /// deliver it a second time.
     @discardableResult
-    func finishLaunching(alsoOpening urls: [URL] = []) -> [URL] {
+    func finishLaunching() -> [URL] {
         guard !hasFinishedLaunching else { return [] }
         hasFinishedLaunching = true
-        let accepted = ExternalDocumentOpenRoute.acceptedURLs(from: pendingURLs + urls)
+        var seen = Set<URL>()
+        let accepted = pendingURLs.filter { seen.insert($0).inserted }
         pendingURLs.removeAll()
         if !accepted.isEmpty {
             hasAcceptedDocument = true
@@ -364,25 +364,44 @@ final class ExternalDocumentOpenRouter {
 @MainActor
 final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
     private lazy var documentRouter = ExternalDocumentOpenRouter { urls in
-        LumaViewWindowRegistry.shared.openDocumentWindows(for: urls)
+        LumaViewWindowRegistry.shared.openPreparedDocuments(urls)
     }
+    private var externalOpenTask: Task<Void, Never>?
     private var welcomeWindowWorkItem: DispatchWorkItem?
     private var preferencesObserver: AnyCancellable?
+    private var memoryPressureSource: DispatchSourceMemoryPressure?
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        _ = documentRouter.receive(urls)
+        enqueueExternalOpen(urls)
     }
 
     // LaunchServices still uses this classic callback for some Finder and
     // Apple-event paths. Reply explicitly: without it, Finder can keep waiting
     // for an answer even though LumaView has already accepted the document.
     func application(_ sender: NSApplication, openFiles filenames: [String]) {
-        let accepted = documentRouter.receive(filenames.map(URL.init(fileURLWithPath:)))
-        sender.reply(toOpenOrPrint: accepted ? .success : .failure)
+        enqueueExternalOpen(filenames.map(URL.init(fileURLWithPath:))) { accepted in
+            sender.reply(toOpenOrPrint: accepted ? .success : .failure)
+        }
     }
 
     func application(_ sender: NSApplication, openFile filename: String) -> Bool {
-        documentRouter.receive([URL(fileURLWithPath: filename)])
+        guard filename.hasPrefix("/") else { return false }
+        // This legacy callback has only a synchronous Bool acknowledgement.
+        // Acknowledge the request now and check readability/type off the main actor.
+        enqueueExternalOpen([URL(fileURLWithPath: filename)])
+        return true
+    }
+
+    private func enqueueExternalOpen(_ urls: [URL], completion: @escaping (Bool) -> Void = { _ in }) {
+        let previous = externalOpenTask
+        externalOpenTask = Task { [weak self] in
+            await previous?.value
+            let accepted = await DocumentFileAccess.probe(or: [URL]()) {
+                ExternalDocumentOpenRoute.acceptedURLs(from: urls, isCancelled: $0)
+            }
+            guard let self else { completion(false); return }
+            completion(self.documentRouter.receiveAccepted(accepted))
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -391,6 +410,7 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
         // activation. UI tests launch a separate app without XCTest injected.
         if NSClassFromString("XCTestCase") != nil { return }
 #endif
+        startMonitoringMemoryPressure()
         // UI tests exercise the same AppKit document-window route as Finder without
         // driving an NSOpenPanel or depending on a developer's Desktop. This input is
         // intentionally inert unless an XCTest process supplies an existing local file.
@@ -399,9 +419,11 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
         // if an event arrives later still, the registry converts that empty
         // welcome window into the document window instead of flashing a second
         // blank one.
-        if documentRouter.finishLaunching(alsoOpening: uiTestDocumentURLs()).isEmpty {
+        if documentRouter.finishLaunching().isEmpty {
             scheduleWelcomeWindow()
         }
+        let testURLs = uiTestDocumentURLs()
+        if !testURLs.isEmpty { enqueueExternalOpen(testURLs) }
         localizeSystemMenus(selectedLocalization)
 
         // Defaults notifications arrive on the writer's thread, including writes
@@ -410,6 +432,24 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
             .publisher(for: UserDefaults.didChangeNotification, object: UserDefaults.standard)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.userDefaultsDidChange() }
+    }
+
+    private func startMonitoringMemoryPressure() {
+        let source = DispatchSource.makeMemoryPressureSource(
+            eventMask: [.normal, .warning, .critical], queue: .main
+        )
+        source.setEventHandler { [weak self] in
+            MainActor.assumeIsolated {
+                guard let event = self?.memoryPressureSource?.data else { return }
+                LumaViewWindowRegistry.shared.handleMemoryPressure(event)
+            }
+        }
+        memoryPressureSource = source
+        source.activate()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        if let metrics = ImageRenderMetrics.shared { NSLog("%@", metrics.summary()) }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -471,8 +511,7 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
     private func uiTestDocumentURLs() -> [URL] {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["LUMAVIEW_UI_TEST_OPEN_FILE"] else { return [] }
-        let url = URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath()
-        return ImageFile.canOpen(url) ? [url] : []
+        return [URL(fileURLWithPath: path)]
     }
 }
 
@@ -626,10 +665,31 @@ fileprivate enum ViewerCommand {
 /// not used for files: its unbound launch scene was the source of the blank
 /// window and visible flash reported when Finder opened an image.
 @MainActor
+final class BatchOpenNotice: ObservableObject {
+    @Published private(set) var count: Int?
+    private var hideTask: Task<Void, Never>?
+
+    func show(count: Int) {
+        hideTask?.cancel()
+        self.count = count
+    }
+
+    func clearAfterOpening() {
+        hideTask?.cancel()
+        hideTask = Task { [weak self] in
+            do { try await Task.sleep(nanoseconds: 650_000_000) }
+            catch { return }
+            self?.count = nil
+        }
+    }
+}
+
+@MainActor
 final class LumaViewWindowRegistry: ObservableObject {
     static let shared = LumaViewWindowRegistry()
 
     let updateChecker = UpdateChecker()
+    let batchOpenNotice = BatchOpenNotice()
     private var updatePresenter: UpdateNoticePresenter?
 
     private var updateObserver: AnyCancellable?
@@ -641,6 +701,8 @@ final class LumaViewWindowRegistry: ObservableObject {
 
     private var controllers: [ObjectIdentifier: LumaViewWindowController] = [:]
     private var activeBrowserObserver: AnyCancellable?
+    private var documentBatchTask: Task<Void, Never>?
+    private static let documentBatchSize = 4
 
     func openWelcomeWindow() {
         // Reuse even a temporarily hidden/minimised welcome controller. Keeping one
@@ -653,15 +715,14 @@ final class LumaViewWindowRegistry: ObservableObject {
         makeWindow(documentURL: nil).showAndFocus()
     }
 
-    func openDocumentWindow(for url: URL) {
-        let canonicalURL = url.standardizedFileURL.resolvingSymlinksInPath()
+    private func openDocumentWindow(for canonicalURL: URL) {
         // A browser window's current selection is its document identity. Its original
         // Finder URL can be stale after previous/next navigation, so never focus a
         // window merely because it was initially opened for this file.
         if let existing = controllers.values.first(where: { $0.browser.selectedURL == canonicalURL }) {
             // Finder can reopen a file edited by another app. Reuse the window,
             // but advance its selection so metadata and pixels are revalidated.
-            existing.browser.open(url: canonicalURL)
+            existing.browser.openPrepared(.file(canonicalURL))
             existing.showAndFocus()
             return
         }
@@ -674,15 +735,62 @@ final class LumaViewWindowRegistry: ObservableObject {
     }
 
     func openDocumentWindows(for urls: [URL]) {
-        var seen = Set<URL>()
-        for url in urls where seen.insert(url.standardizedFileURL.resolvingSymlinksInPath()).inserted {
-            openDocumentWindow(for: url)
+        enqueueDocumentBatch {
+            await DocumentFileAccess.probe(or: [URL]()) {
+                ExternalDocumentOpenRoute.acceptedURLs(from: urls, isCancelled: $0)
+            }
+        }
+    }
+
+    func openPreparedDocuments(_ urls: [URL]) {
+        enqueueDocumentBatch { urls }
+    }
+
+    private func enqueueDocumentBatch(_ prepare: @escaping () async -> [URL]) {
+        let previous = documentBatchTask
+        documentBatchTask = Task { [weak self] in
+            await previous?.value
+            let urls = await prepare()
+            guard let self, !Task.isCancelled, !urls.isEmpty else { return }
+            let existing = Set(self.controllers.values.compactMap { $0.browser.selectedURL })
+            let welcomeCount = self.controllers.values.filter(\.canBecomeDocumentWindow).count
+            let newWindows = urls.filter { !existing.contains($0) }.count - welcomeCount
+            let showsNotice = newWindows > Self.documentBatchSize
+            if showsNotice { self.batchOpenNotice.show(count: newWindows) }
+            defer { if showsNotice { self.batchOpenNotice.clearAfterOpening() } }
+            var index = urls.startIndex
+            while index < urls.endIndex {
+                guard !Task.isCancelled else { return }
+                let available = urls.count == 1 ? 1 : await ImageRenderCoordinator.shared.availableOpeningSlots
+                let capacity = index == urls.startIndex ? max(1, available) : available
+                let end = min(urls.endIndex, index + min(Self.documentBatchSize, capacity))
+                for url in urls[index..<end] {
+                    self.openDocumentWindow(for: url)
+                }
+                index = end
+                if index < urls.endIndex {
+                    // Let the previous group run its first canvas task before
+                    // checking the in-flight byte allowance for the next group.
+                    do { try await Task.sleep(nanoseconds: 60_000_000) }
+                    catch { return }
+                }
+            }
         }
     }
 
     func applyWindowPreferences(localization: L10n, appearance: AppAppearance) {
         controllers.values.forEach {
             $0.applyWindowPreferences(localization: localization, appearance: appearance)
+        }
+    }
+
+    func handleMemoryPressure(_ event: DispatchSource.MemoryPressureEvent) {
+        let cache = ImageMemoryCache.shared
+        let wasPrefetchAllowed = cache.allowsPrefetch
+        cache.handleMemoryPressure(event)
+        guard event.contains(.critical) || wasPrefetchAllowed != cache.allowsPrefetch else { return }
+        for controller in controllers.values {
+            controller.browser.refreshNavigationPrefetchesForMemoryPressure()
         }
     }
 
@@ -909,7 +1017,7 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
             }
 
         if let documentURL {
-            browser.open(url: documentURL)
+            browser.openPrepared(.file(documentURL))
         }
         refreshTitle()
         // XCTest supplies this flag so UI coverage stays offline, deterministic and
@@ -937,7 +1045,7 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
         guard canBecomeDocumentWindow else { return }
         self.documentURL = documentURL
         sizedDocumentURL = nil
-        browser.open(url: documentURL)
+        browser.openPrepared(.file(documentURL))
     }
 
     func applyWindowPreferences(localization: L10n, appearance: AppAppearance) {
@@ -1035,6 +1143,7 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
 
     func windowDidBecomeKey(_ notification: Notification) {
         browser.resumeCanvasRendering()
+        browser.refreshFolderIndexIfNeeded()
         LumaViewWindowRegistry.shared.activate(browser)
         MainMenuLocalization.applyToMainMenu(Self.currentLocalization)
     }

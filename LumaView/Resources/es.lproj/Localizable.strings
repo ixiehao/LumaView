@@ -160,6 +160,7 @@
 "trash.confirmTitle" = "¿Trasladar este archivo a la papelera?";
 "trash.confirmMessage" = "«%@» se trasladará a la papelera. Puedes restaurarlo desde el Finder. Tras esta primera confirmación, al pulsar Suprimir se trasladará el archivo actual a la papelera de inmediato. Mantener pulsada la tecla no eliminará más archivos. Espera al menos 0,8 segundos entre eliminaciones.";
 "trash.failed" = "No se ha podido trasladar el archivo a la papelera";
+"trash.selectionChanged" = "El archivo cambió en el disco. Revisa la vista previa actualizada antes de moverlo a la papelera.";
 
 "button.downloadAndQuit" = "Descargar y salir";
 
@@ -177,3 +178,4 @@
 "pdf.pageNumber" = "Número de página";
 "pdf.go" = "Ir";
 "update.viewVersion" = "Ver versión";
+"window.openingBatch" = "Abriendo %lld ventanas nuevas…";

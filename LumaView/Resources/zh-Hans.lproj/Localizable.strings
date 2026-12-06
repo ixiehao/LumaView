@@ -160,6 +160,7 @@
 "trash.confirmTitle" = "将此文件移到废纸篓？";
 "trash.confirmMessage" = "“%@”将被移到废纸篓，可在访达中恢复。本次确认后，再按 Delete 键会直接将当前文件移到废纸篓。按住按键不会连续删除。 两次删除至少间隔 0.8 秒。";
 "trash.failed" = "无法将文件移到废纸篓";
+"trash.selectionChanged" = "磁盘上的文件已更改。请先确认刷新后的预览，再移到废纸篓。";
 
 "button.downloadAndQuit" = "前往下载并退出";
 
@@ -177,3 +178,4 @@
 "pdf.pageNumber" = "页码";
 "pdf.go" = "跳转";
 "update.viewVersion" = "查看新版本";
+"window.openingBatch" = "正在打开 %lld 个新窗口…";
