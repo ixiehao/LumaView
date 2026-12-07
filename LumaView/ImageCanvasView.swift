@@ -85,6 +85,15 @@ struct ImageCanvasView: View {
     @State private var statusIsHovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private static let validationAnimationReduceMotion: Bool? = {
+        guard Bundle.main.bundleIdentifier == "com.lumaview.validation.LumaView" else { return nil }
+        switch ProcessInfo.processInfo.environment["LUMAVIEW_UI_TEST_REDUCE_MOTION"] {
+        case "1": return true
+        case "0": return false
+        default: return nil
+        }
+    }()
+
     private var showsStatus: Bool {
         statusIsRecent || statusIsHovered || browser.keepsStatusVisible
             || NSWorkspace.shared.isVoiceOverEnabled || browser.isScanning
@@ -105,6 +114,7 @@ struct ImageCanvasView: View {
                 request: request,
                 isSuspended: browser.isCanvasRenderingSuspended
             )
+            let reduceAnimationMotion = Self.validationAnimationReduceMotion ?? reduceMotion
             let isCurrentImage = displayedURL == browser.selectedURL
                 && displayedGeneration == browser.selectionGeneration
             // Keep the local value distinct from the helper method. Swift 5.10
@@ -119,7 +129,7 @@ struct ImageCanvasView: View {
                         .accessibilityHidden(true)
                 } else if isCurrentImage, let image {
                     imageViewport(
-                        !reduceMotion && animatedGeneration == browser.selectionGeneration ? (animatedImage ?? image) : image,
+                        !reduceAnimationMotion && animatedGeneration == browser.selectionGeneration ? (animatedImage ?? image) : image,
                         in: geometry.size,
                         rotation: rotation,
                         absoluteZoomPercent: renderedZoomPercent
@@ -177,11 +187,11 @@ struct ImageCanvasView: View {
                 guard !Task.isCancelled else { return }
                 await loadImage(for: request)
             }
-            .task(id: CanvasAnimationTask(render: renderTask, reduceMotion: reduceMotion)) {
+            .task(id: CanvasAnimationTask(render: renderTask, reduceMotion: reduceAnimationMotion)) {
                 guard !Task.isCancelled else { return }
                 animatedImage = nil
                 animatedGeneration = nil
-                guard !reduceMotion, !renderTask.isSuspended, let url = request.url,
+                guard !reduceAnimationMotion, !renderTask.isSuspended, let url = request.url,
                       let reader = await AnimatedImageReader(url: url), !Task.isCancelled else { return }
                 let count = reader.count
                 let loops = reader.loops

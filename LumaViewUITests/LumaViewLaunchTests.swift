@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import ImageIO
 import XCTest
 
 final class LumaViewLaunchTests: XCTestCase {
@@ -36,7 +37,7 @@ final class LumaViewLaunchTests: XCTestCase {
             let image = folder.appendingPathComponent("01-animation.\(format)")
             try XCTUnwrap(Data(base64Encoded: encoded)).write(to: image)
             try makePNG(at: folder.appendingPathComponent("02-still.png"), width: 120, height: 80)
-            let app = launchApp(opening: image)
+            let app = launchApp(opening: image, animationReduceMotion: false)
             let rendered = canvas(in: app, named: image.lastPathComponent)
             XCTAssertTrue(waitForAnimation(rendered, x: 0.25, y: 0.5), "\(format) should animate")
             clickToolbarItem("Rotate right", in: app)
@@ -54,7 +55,34 @@ final class LumaViewLaunchTests: XCTestCase {
             let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.windows.firstMatch)
             XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 5), .completed)
             app.terminate()
+
+            let source = try XCTUnwrap(CGImageSourceCreateWithURL(image as CFURL, nil))
+            let firstFrame = NSBitmapImageRep(cgImage: try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil)))
+            let expected = try XCTUnwrap(sample(firstFrame, x: 0.25, y: 0.5))
+            let reducedApp = launchApp(opening: image, animationReduceMotion: true)
+            let still = canvas(in: reducedApp, named: image.lastPathComponent)
+            XCTAssertTrue(still.waitForExistence(timeout: 8))
+            // These fixtures spend 0.8 seconds on each frame. Observe beyond a full loop.
+            let deadline = Date().addingTimeInterval(2)
+            repeat {
+                XCTAssertTrue(still.exists)
+                let bitmap = try XCTUnwrap(NSBitmapImageRep(data: still.screenshot().pngRepresentation))
+                let color = try XCTUnwrap(sample(bitmap, x: 0.25, y: 0.5))
+                XCTAssertLessThan(colorDifference(expected, color), 0.3, "\(format) should show its first frame with Reduce Motion")
+                RunLoop.current.run(until: Date().addingTimeInterval(0.15))
+            } while Date() < deadline
+            reducedApp.terminate()
         }
+    }
+
+    private func sample(_ bitmap: NSBitmapImageRep, x: CGFloat, y: CGFloat) -> NSColor? {
+        bitmap.colorAt(x: Int(CGFloat(bitmap.pixelsWide - 1) * x),
+                       y: Int(CGFloat(bitmap.pixelsHigh - 1) * y))?.usingColorSpace(.sRGB)
+    }
+
+    private func colorDifference(_ lhs: NSColor, _ rhs: NSColor) -> CGFloat {
+        abs(lhs.redComponent - rhs.redComponent) + abs(lhs.greenComponent - rhs.greenComponent)
+            + abs(lhs.blueComponent - rhs.blueComponent)
     }
 
     @MainActor
@@ -65,13 +93,9 @@ final class LumaViewLaunchTests: XCTestCase {
         while Date() < deadline {
             guard element.exists,
                   let bitmap = NSBitmapImageRep(data: element.screenshot().pngRepresentation),
-                  let color = bitmap.colorAt(x: Int(CGFloat(bitmap.pixelsWide - 1) * x),
-                                             y: Int(CGFloat(bitmap.pixelsHigh - 1) * y))?.usingColorSpace(.sRGB) else { return false }
+                  let color = sample(bitmap, x: x, y: y) else { return false }
             if let previous = first {
-                let difference = abs(previous.redComponent - color.redComponent)
-                    + abs(previous.greenComponent - color.greenComponent)
-                    + abs(previous.blueComponent - color.blueComponent)
-                if difference > 0.5 { return true }
+                if colorDifference(previous, color) > 0.5 { return true }
             } else { first = color }
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))
         }
@@ -722,7 +746,8 @@ final class LumaViewLaunchTests: XCTestCase {
         opening file: URL? = nil,
         language: String? = "automatic",
         appearance: String? = nil,
-        legacyInformationAnchor: Bool = false
+        legacyInformationAnchor: Bool = false,
+        animationReduceMotion: Bool? = nil
     ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -734,6 +759,9 @@ final class LumaViewLaunchTests: XCTestCase {
             app.launchArguments += ["-luma.appearance", appearance]
         }
         app.launchEnvironment["LUMAVIEW_DISABLE_UPDATE_CHECK"] = "1"
+        if let animationReduceMotion {
+            app.launchEnvironment["LUMAVIEW_UI_TEST_REDUCE_MOTION"] = animationReduceMotion ? "1" : "0"
+        }
         if legacyInformationAnchor {
             app.launchEnvironment["LUMAVIEW_TEST_LEGACY_POPOVER"] = "1"
         }
