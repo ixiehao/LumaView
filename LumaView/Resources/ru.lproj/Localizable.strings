@@ -75,6 +75,7 @@
 "metadata.aperture" = "Диафрагма";
 "metadata.iso" = "ISO";
 "metadata.focalLength" = "Фокусное расстояние";
+"metadata.shutterCount" = "Срабатывания затвора";
 "metadata.noExif" = "Это изображение не содержит данных EXIF.";
 "system.item.about" = "О программе LumaView";
 "system.item.services" = "Службы";

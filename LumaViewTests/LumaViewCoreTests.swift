@@ -1680,7 +1680,19 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(information.aperture, "f/2.8")
         XCTAssertEqual(information.iso, "200")
         XCTAssertEqual(information.focalLength, "50 mm")
+        XCTAssertNil(information.shutterCount)
         XCTAssertTrue(information.hasEXIF)
+    }
+
+    func testImageInformationReadsNikonMakerNoteShutterCount() throws {
+        let url = directory.appendingPathComponent("nikon-shutter-count.tiff")
+        try makeNikonMakerNoteTIFF(at: url, shutterCount: 12_345)
+
+        let information = ImageInformationReader.read(from: url)
+
+        XCTAssertEqual(information.camera, "NIKON CORPORATION")
+        XCTAssertEqual(information.dimensions, "1 × 1")
+        XCTAssertEqual(information.shutterCount, 12_345)
     }
 
     func testEXIFOrientationAgreesWithTheDecodedImageDimensions() throws {
@@ -1738,7 +1750,8 @@ final class LumaViewCoreTests: XCTestCase {
             exposure: "1/125 s",
             aperture: "f/2.8",
             iso: "200",
-            focalLength: "50 mm"
+            focalLength: "50 mm",
+            shutterCount: 12_345
         )
         let controller = NSHostingController(
             rootView: ImageInformationInspector(information: information, l: L10n(language: .english))
@@ -1766,7 +1779,8 @@ final class LumaViewCoreTests: XCTestCase {
                     exposure: nil,
                     aperture: nil,
                     iso: nil,
-                    focalLength: nil
+                    focalLength: nil,
+                    shutterCount: nil
                 ),
                 l: L10n(language: .english)
             )
@@ -2795,6 +2809,41 @@ final class LumaViewCoreTests: XCTestCase {
         ]
         CGImageDestinationAddImage(destination, image, properties as CFDictionary)
         XCTAssertTrue(CGImageDestinationFinalize(destination))
+    }
+
+    private func makeNikonMakerNoteTIFF(at url: URL, shutterCount: UInt32) throws {
+        typealias Tag = (id: UInt16, type: UInt16, count: UInt32, value: UInt32)
+
+        func littleEndianBytes<T: FixedWidthInteger>(_ value: T) -> Data {
+            withUnsafeBytes(of: value.littleEndian) { Data($0) }
+        }
+
+        func directory(_ tags: [Tag]) -> Data {
+            var data = littleEndianBytes(UInt16(tags.count))
+            for (id, type, count, value) in tags {
+                data.append(littleEndianBytes(id))
+                data.append(littleEndianBytes(type))
+                data.append(littleEndianBytes(count))
+                data.append(littleEndianBytes(value))
+            }
+            data.append(littleEndianBytes(UInt32(0))) // No next directory.
+            return data
+        }
+
+        let header = Data([0x49, 0x49, 42, 0, 8, 0, 0, 0]) // Little-endian TIFF, first IFD at 8.
+        let make = Data("NIKON CORPORATION\0".utf8)
+        let makerNote = Data("Nikon\0".utf8) + Data([2, 0, 0, 0]) + header
+            + directory([(0x00a7, 4, 1, shutterCount)]) // Nikon type 3, ShutterCount as LONG.
+        let makeOffset = UInt32(header.count + 2 + 11 * 12 + 4)
+        let exifOffset = makeOffset + UInt32(make.count)
+        let exif = directory([(0x927c, 7, UInt32(makerNote.count), exifOffset + 18)])
+        let pixelOffset = exifOffset + UInt32(exif.count + makerNote.count)
+        let root = directory([
+            (256, 3, 1, 1), (257, 3, 1, 1), (258, 3, 1, 8), (259, 3, 1, 1), (262, 3, 1, 1),
+            (271, 2, UInt32(make.count), makeOffset), (273, 4, 1, pixelOffset), (277, 3, 1, 1),
+            (278, 4, 1, 1), (279, 4, 1, 1), (0x8769, 4, 1, exifOffset)
+        ])
+        try (header + root + make + exif + makerNote + Data([0])).write(to: url)
     }
 
     private func makePNG(at url: URL, width: Int, height: Int) throws {

@@ -75,6 +75,7 @@
 "metadata.aperture" = "Aperture";
 "metadata.iso" = "ISO";
 "metadata.focalLength" = "Focal length";
+"metadata.shutterCount" = "Shutter count";
 "metadata.noExif" = "No EXIF metadata in this image.";
 "system.item.about" = "About LumaView";
 "system.item.services" = "Services";

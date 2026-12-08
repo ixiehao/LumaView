@@ -75,6 +75,7 @@
 "metadata.aperture" = "Ouverture";
 "metadata.iso" = "Sensibilité ISO";
 "metadata.focalLength" = "Distance focale";
+"metadata.shutterCount" = "Déclenchements";
 "metadata.noExif" = "Cette image ne contient aucune métadonnée EXIF.";
 "system.item.about" = "À propos de LumaView";
 "system.item.services" = "Services";

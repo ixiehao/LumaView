@@ -18,12 +18,13 @@ struct ImageInformation: Equatable, Sendable {
     let aperture: String?
     let iso: String?
     let focalLength: String?
+    let shutterCount: UInt32?
     var pdfPageNumber: Int? = nil
     var pdfPageCount: Int? = nil
     var pdfPageSize: CGSize? = nil
 
     var hasEXIF: Bool {
-        [capturedAt, camera, lens, exposure, aperture, iso, focalLength].contains { $0 != nil }
+        shutterCount != nil || [capturedAt, camera, lens, exposure, aperture, iso, focalLength].contains { $0 != nil }
     }
 
     var dimensions: String? {
@@ -67,7 +68,8 @@ enum ImageInformationReader {
             exposure: formattedExposure(number(in: exif, for: kCGImagePropertyExifExposureTime)),
             aperture: formattedAperture(number(in: exif, for: kCGImagePropertyExifFNumber)),
             iso: formattedISO(exif?[kCGImagePropertyExifISOSpeedRatings]),
-            focalLength: formattedFocalLength(number(in: exif, for: kCGImagePropertyExifFocalLength))
+            focalLength: formattedFocalLength(number(in: exif, for: kCGImagePropertyExifFocalLength)),
+            shutterCount: nikonShutterCount(in: properties)
         )
         if url.pathExtension.lowercased() == "pdf",
            let metadata = ImageDecoder.documentMetadata(for: url, pageIndex: pageIndex) {
@@ -88,6 +90,13 @@ enum ImageInformationReader {
         guard let value = dictionary?[key] as? NSNumber else { return nil }
         let number = value.doubleValue
         return number.isFinite && number > 0 ? number : nil
+    }
+
+    private static func nikonShutterCount(in properties: [CFString: Any]?) -> UInt32? {
+        let nikon = properties?[kCGImagePropertyMakerNikonDictionary] as? [CFString: Any]
+        guard let count = nikon?[kCGImagePropertyMakerNikonShutterCount] as? NSNumber,
+              CFGetTypeID(count) != CFBooleanGetTypeID() else { return nil }
+        return UInt32(exactly: count.doubleValue)
     }
 
     private static func displayFormat(for url: URL) -> String {
@@ -253,7 +262,8 @@ struct ImageInformationInspector: View {
             (l.text("metadata.exposure"), information.exposure),
             (l.text("metadata.aperture"), information.aperture),
             (l.text("metadata.iso"), information.iso),
-            (l.text("metadata.focalLength"), information.focalLength)
+            (l.text("metadata.focalLength"), information.focalLength),
+            (l.text("metadata.shutterCount"), information.shutterCount?.formatted(.number.locale(l.language.locale)))
         ])
     }
 

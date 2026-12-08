@@ -75,6 +75,7 @@
 "metadata.aperture" = "光圈";
 "metadata.iso" = "ISO";
 "metadata.focalLength" = "焦距";
+"metadata.shutterCount" = "快门次数";
 "metadata.noExif" = "这张图片不含 EXIF 信息。";
 "system.item.about" = "关于 LumaView";
 "system.item.services" = "服务";

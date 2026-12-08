@@ -75,6 +75,7 @@
 "metadata.aperture" = "조리개";
 "metadata.iso" = "ISO 감도";
 "metadata.focalLength" = "초점 거리";
+"metadata.shutterCount" = "셔터 횟수";
 "metadata.noExif" = "이 이미지에 EXIF 정보가 없습니다.";
 "system.item.about" = "LumaView에 관하여";
 "system.item.services" = "서비스";

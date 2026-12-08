@@ -75,6 +75,7 @@
 "metadata.aperture" = "絞り";
 "metadata.iso" = "ISO感度";
 "metadata.focalLength" = "焦点距離";
+"metadata.shutterCount" = "シャッター回数";
 "metadata.noExif" = "この画像にはEXIF情報がありません。";
 "system.item.about" = "LumaViewについて";
 "system.item.services" = "サービス";

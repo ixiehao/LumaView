@@ -75,6 +75,7 @@
 "metadata.aperture" = "Apertura";
 "metadata.iso" = "ISO";
 "metadata.focalLength" = "Distancia focal";
+"metadata.shutterCount" = "Disparos del obturador";
 "metadata.noExif" = "Esta imagen no contiene metadatos EXIF.";
 "system.item.about" = "Acerca de LumaView";
 "system.item.services" = "Servicios";

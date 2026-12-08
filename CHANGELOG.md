@@ -4,6 +4,20 @@ All notable user-facing changes are recorded here. Version numbers follow
 `MAJOR.MINOR.PATCH`; a release tag must be `vX.Y.Z` and match the app's
 marketing version.
 
+## 1.3.8 — 2026-12-08
+
+### English
+
+- Image Information (⌘I) shows the shutter count when recorded in a Nikon photo.
+
+### 简体中文
+
+- 图片信息（⌘I）可查看尼康照片中记录的快门次数。
+
+### 日本語
+
+- 画像情報（⌘I）で、ニコンの写真に記録されたシャッター回数を確認できます。
+
 ## 1.3.7 — 2026-12-07
 
 ### English
