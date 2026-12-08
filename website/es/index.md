@@ -8,7 +8,7 @@
 
 Un visor de imágenes nativo y ligero para Mac. Abre una imagen y recorre su carpeta fácilmente.
 
-[Descargar v1.3.7](https://ixiehao.github.io/LumaView/es/#download) [Código fuente](https://github.com/ixiehao/LumaView)
+[Descargar v1.3.8](https://ixiehao.github.io/LumaView/es/#download) [Código fuente](https://github.com/ixiehao/LumaView)
 
 macOS 12+ · Apple Silicon / Intel · unos 2 MB por instalador
 
@@ -48,7 +48,7 @@ Empieza a ver tus imágenes
 
 Menú Apple → Acerca de este Mac: elige Apple Silicon si tiene un chip de la serie M, o Intel si tiene un procesador Intel.
 
-[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.7/LumaView-1.3.7-Mac-AppleSilicon.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.7/LumaView-1.3.7-Mac-Intel.dmg)
+[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.8/LumaView-1.3.8-Mac-AppleSilicon.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.8/LumaView-1.3.8-Mac-Intel.dmg)
 
 macOS 12+ · Unos 2 MB por versión
 

@@ -5,7 +5,7 @@
 Open an image or folder and browse with the arrow keys. Everyday controls stay
 close at hand.
 
-**LumaView 1.3.7** — [Apple Silicon DMG](https://github.com/ixiehao/LumaView/releases/download/v1.3.7/LumaView-1.3.7-Mac-AppleSilicon.dmg) · [Intel DMG](https://github.com/ixiehao/LumaView/releases/download/v1.3.7/LumaView-1.3.7-Mac-Intel.dmg) · [Website](https://ixiehao.github.io/LumaView/) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Changelog](CHANGELOG.md)
+**LumaView 1.3.8** — [Apple Silicon DMG](https://github.com/ixiehao/LumaView/releases/download/v1.3.8/LumaView-1.3.8-Mac-AppleSilicon.dmg) · [Intel DMG](https://github.com/ixiehao/LumaView/releases/download/v1.3.8/LumaView-1.3.8-Mac-Intel.dmg) · [Website](https://ixiehao.github.io/LumaView/) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Changelog](CHANGELOG.md)
 
 macOS 12+ · Separate Apple Silicon and Intel installers · ~2 MB each
 
@@ -36,7 +36,7 @@ Decoding depends on the macOS version, installed codecs and the individual file.
 
 ## Install
 
-1. Download the DMG for [Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.7/LumaView-1.3.7-Mac-AppleSilicon.dmg) or [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.7/LumaView-1.3.7-Mac-Intel.dmg).
+1. Download the DMG for [Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.8/LumaView-1.3.8-Mac-AppleSilicon.dmg) or [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.8/LumaView-1.3.8-Mac-Intel.dmg).
 2. Open it and drag **LumaView.app** to **Applications**.
 3. Open LumaView from Applications. To open an image directly, Control-click it in Finder and choose **Open With → LumaView**.
 
