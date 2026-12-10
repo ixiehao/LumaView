@@ -194,6 +194,41 @@ final class LumaViewLaunchTests: XCTestCase {
     }
 
     @MainActor
+    func testTallImageWindowCanResizeHorizontallyAfterZooming() throws {
+        let file = fixtureDirectory.appendingPathComponent("tall.png")
+        try makePNG(at: file, width: 320, height: 9_000)
+        let app = launchApp(opening: file)
+        let window = app.windows[file.lastPathComponent]
+        let rendered = canvas(in: app, named: file.lastPathComponent)
+        app.typeKey("i", modifierFlags: [.control, .command])
+        let status = app.descendants(matching: .any)["image.status"]
+        let zoomReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            status.exists && (status.value as? String)?.hasSuffix("%") == true
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [zoomReady], timeout: 5), .completed)
+        let fitZoom = try XCTUnwrap(Int((status.value as? String ?? "").dropLast()))
+        let zoomIn = window.buttons["Zoom in"]
+        XCTAssertTrue(zoomIn.waitForExistence(timeout: 5))
+        for _ in 0..<4 { zoomIn.click() }
+        let zoomed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let zoom = Int((status.value as? String ?? "").dropLast()) ?? 0
+            return zoom > fitZoom
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [zoomed], timeout: 5), .completed)
+
+        let before = window.frame
+        let edge = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+            .withOffset(CGVector(dx: -1, dy: 0))
+        edge.click(forDuration: 0.1, thenDragTo: edge.withOffset(CGVector(dx: 110, dy: 0)))
+        let resized = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            window.frame.width > before.width + 60
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 5), .completed)
+        XCTAssertEqual(window.frame.height, before.height, accuracy: 3)
+        XCTAssertTrue(rendered.exists)
+    }
+
+    @MainActor
     func testPDFPageControlsShortcutsAndCurrentPageInformation() throws {
         try assertPDFPageControlsAndInformation(legacyInformationAnchor: false)
     }

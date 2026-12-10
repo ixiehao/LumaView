@@ -35,7 +35,9 @@ Failed GitHub CI runs retain an `LumaView-test-results` artifact for seven days.
 
 Visible rendering shares in-flight work only for the same source fingerprint, page, and size bucket. A rendering slot and its estimated bitmap allowance remain occupied until the underlying decode exits, even if the last consumer cancels. One speculative display-sized request can start when the queue is idle. The small navigation previews use their own utility queue. A system memory warning evicts rendered entries. Critical pressure also pauses prefetch and evicts navigation previews. Existing canvases retain their current frames, and visible decode results can still be delivered without filling either cache. A normal event re-arms neighbour prefetch.
 
-Animated GIF and WebP frames use a serial background decoder capped at 2048 pixels on the longest edge. The static frame uses the normal 5120-pixel ceiling and remains visible when Reduce Motion is enabled. Canvas zoom still reaches 12×. Decode demand stops increasing at 4× or when it reaches the 5120-pixel ceiling, so further zoom enlarges the displayed bitmap.
+Animated GIF and WebP frames use a serial background decoder capped at 2048 pixels on the longest edge. The static frame uses the normal 5120-pixel ceiling and remains visible when Reduce Motion is enabled.
+
+Canvas zoom reaches 12×. Ordinary decode demand stops increasing at 4× or at the normal 5120-pixel limit. For PNG and JPEG images with at least a 4:1 aspect ratio, use the zoomed image's actual size in backing pixels. A single-frame decode can go up to the original dimensions, with ceilings of 32 Mi pixels and 32,768 pixels on the longest edge. Requests above the normal limit reserve the full extended bitmap allowance in the existing render queue. The window can resize on either axis while the canvas preserves image proportions.
 
 Completed folder indexes can be shared for five seconds when the directory fingerprint is unchanged. Focusing a window or browsing its files can trigger revalidation on a worker. Moving a file to Trash also invalidates that folder's shared index. While the index refreshes, the currently displayed file stays selected.
 

@@ -516,9 +516,9 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
 }
 
 /// Determines a comfortable, image-led content size without allowing a large
-/// source file to cover menu-bar or Dock space. The result always preserves the
-/// image aspect ratio, so a portrait opens as a portrait window and a panorama
-/// opens wide instead of inheriting a fixed application rectangle.
+/// source file to cover menu-bar or Dock space. Ordinary images open in
+/// aspect-shaped windows. Long screenshots and panoramas get enough room for
+/// the toolbar and for panning after zooming in.
 enum ImageWindowSizing {
     /// The AppKit window must use the same discrete state as the canvas.  This
     /// bridge deliberately treats the viewer as a right-angle viewer rather
@@ -569,21 +569,27 @@ enum ImageWindowSizing {
         let readableScale = min(1.6, max(1, 680 / longSide))
         let scale = min(maximumScale, readableScale)
         return CGSize(
-            width: (imageSize.width * scale).rounded(),
-            height: (imageSize.height * scale).rounded()
+            width: max(1, (imageSize.width * scale).rounded()),
+            height: max(1, (imageSize.height * scale).rounded())
         )
     }
 
     /// Enlarges a comfortable image-led size only when both dimensions can stay
-    /// inside the visible screen. Scaling as one unit preserves the source aspect
-    /// ratio; callers may lower the AppKit minimum for extreme portraits/panoramas.
-    static func aspectPreservingContentSize(
+    /// inside the visible screen. Elongated images can use the normal window
+    /// minimum on the short axis while the canvas fits the image independently.
+    static func usableContentSize(
         preferred: CGSize,
         minimum: CGSize,
         maximum: CGSize
     ) -> CGSize? {
         guard preferred.width > 0, preferred.height > 0,
               maximum.width > 0, maximum.height > 0 else { return nil }
+        if ViewerGeometry.isElongated(preferred) {
+            return CGSize(
+                width: min(max(preferred.width, minimum.width), maximum.width),
+                height: min(max(preferred.height, minimum.height), maximum.height)
+            )
+        }
         let scaleForMinimum = max(
             1,
             minimum.width / preferred.width,
@@ -1463,9 +1469,8 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
         documentURL: URL,
         quarterTurn: QuarterTurn
     ) {
-        // The window and canvas use ViewerGeometry's exact right-angle bounds.
-        // Without fullSizeContentView, AppKit's content rectangle is the
-        // SwiftUI canvas below the toolbar, so one image ratio sizes both.
+        // Use the rotated image to choose the initial frame. The canvas fits
+        // the image again when the user resizes the window on either axis.
         let orientation = ImageWindowSizing.orientationKey(for: quarterTurn)
         guard sizedDocumentURL != documentURL || sizedDocumentOrientation != orientation
                 || sizedDocumentPixelSize != imagePixelSize,
@@ -1485,20 +1490,18 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
         guard let preferredContentSize = ImageWindowSizing.initialContentSize(
             for: displayedPixelSize,
             maximumContentSize: maximumContentSize
-        ), let contentSize = ImageWindowSizing.aspectPreservingContentSize(
+        ), let contentSize = ImageWindowSizing.usableContentSize(
             preferred: preferredContentSize,
             minimum: authoredMinimumContentSize,
             maximum: maximumContentSize
         ) else { return }
 
-        // Extreme aspect ratios cannot simultaneously honour the normal
-        // welcome-window floor and remain visible. Lower only this document's
-        // floor, in content coordinates, before applying the frame.
+        // Regular portraits can open narrower than the welcome window.
+        // Respect that initial size while allowing independent edge dragging.
         let minimumContentSize = CGSize(
             width: min(authoredMinimumContentSize.width, contentSize.width),
             height: min(authoredMinimumContentSize.height, contentSize.height)
         )
-        window.contentAspectRatio = contentSize
         window.minSize = window.frameRect(
             forContentRect: NSRect(origin: .zero, size: minimumContentSize)
         ).size

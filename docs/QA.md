@@ -28,6 +28,7 @@ Run this checklist before creating Apple Silicon (`arm64`), Intel (`x86_64`), or
 - [ ] With VoiceOver enabled, verify the hidden visual titlebar still announces the current document window title, the canvas announces its image name / zoom / rotation, and every toolbar button has a localized label.
 - [ ] Check a valid supported format and an intentionally corrupt file with an accepted extension; the latter must show a preview error rather than a blank welcome window.
 - [ ] A large image and a non-private `.sketch` document preview correctly.
+- [ ] Open a long PNG, such as a 1248 × 21902 screenshot. Zoom in, drag the window's side edge horizontally and scroll vertically. The width changes independently of the height, and text or fine details stay sharp at the selected zoom. Rotate the image and repeat the resize and pan with a horizontal viewport.
 - [ ] `LICENSE`, `THIRD-PARTY-NOTICES.md`, `PRIVACY.md`, `SECURITY.md`, and `CHANGELOG.md` describe the shipped build accurately.
 - [ ] Marketing version, build number, annotated Git tag, release notes, DMG filename, and SHA-256 agree.
 - [ ] Each internal QA DMG installs on its intended hardware and its contained executable reports exactly the requested architecture(s) with `lipo -archs`.
@@ -35,6 +36,34 @@ Run this checklist before creating Apple Silicon (`arm64`), Intel (`x86_64`), or
 - [ ] Before public distribution: Developer ID signature, notarization, stapling, Gatekeeper assessment, and a clean-machine install all pass.
 
 A single-architecture package must contain exactly its named slice. A universal package must contain both `arm64` and `x86_64`; a missing or extra slice fails packaging. Validate each delivered architecture independently.
+
+## Camera shutter counts
+
+Open the original RAW file, press **⌘I**, and compare its displayed count with the
+camera's MakerNote or timed metadata. The Nikon path uses Image I/O. The Sony and
+Canon paths read bounded metadata blocks only after the inspector is opened.
+
+| Camera | Verified file type | Original sample IDs and values |
+| --- | --- | --- |
+| Canon EOS R5 | CR3 | 4696 → 2,223, 4698 → 2,193 |
+| Canon EOS R6 | CR3 | 4659 → 397, 4660 → 331 |
+| Canon EOS R7 | CR3 | 5633 → 155, 5634 → 157 |
+| Canon EOS R10 | CR3 | 5871 → 149, 5907 → 234 |
+| Sony α7 III | ARW | 2414 → 10, 2415 → 11 |
+| Sony α7 IV | ARW | 6931 → 16,906, 6936 → 16,911 |
+| Sony α6700 | ARW | 6735 → 3, 6736 → 2 (mechanical actuations) |
+
+The samples are CC0 originals from [raw.pixls.us](https://raw.pixls.us/), selected
+by ID and verified against the archive's SHA-256. Tests compare the app's
+read-only result with each camera's decoded count. No original files or
+additional runtime tools are included in the repository or app.
+
+Canon is limited to verified single-sample CR3 metadata layouts. EOS R7 and R10
+counts above 65,534 are hidden until the upper bytes can be verified. Sony is
+limited to the three validated ARW MakerNote layouts. A Canon EOS 5D Mark IV
+CR2 (981), a Fujifilm X-T5 RAF (6123), unsupported layouts, and truncated metadata
+leave the row hidden. Fujifilm's `ImageCount` can reset on a firmware update.
+The standard EXIF fields remain available independently of shutter count support.
 
 ## Visual automation
 

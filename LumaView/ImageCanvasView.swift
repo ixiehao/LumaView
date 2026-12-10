@@ -451,21 +451,26 @@ struct ImageCanvasView: View {
     }
 
     private func renderRequest(for container: CGSize) -> ImageRenderRequest {
-        // Decode size intentionally does not depend on orientation. A right-angle
-        // turn reuses the same NSImage and only changes its display transform;
-        // treating a 90° turn as a fresh image request causes an unnecessary
-        // decode during the window's intermediate resize pass. The longest
-        // visible canvas edge is orientation-invariant when the document swaps
-        // its axes, while the normal cap still bounds memory use.
+        let url = browser.selectedURL
+        let sourceSize = browser.originalPixelSize
+        let limit = ImageRenderRequest.pixelLimit(for: url, sourcePixelSize: sourceSize)
         let zoomDemand = min(max(browser.zoom, 1), 4)
-        let longestCanvasEdge = max(container.width, container.height)
-        let demand = longestCanvasEdge * displayScale * zoomDemand * 1.25
-        let calculatedTarget = demand.isFinite ? Int(min(5_120, max(1_024, demand))) : 1_024
+        var demand = max(container.width, container.height) * displayScale * zoomDemand * 1.25
+        if limit > ImageRenderRequest.standardPixelLimit, let sourceSize,
+           let layout = ViewerGeometry.canvasLayout(imageSize: sourceSize,
+               viewportSize: container, rotation: browser.quarterTurn, zoom: browser.zoom) {
+            // A narrow screenshot can fill the viewport height without
+            // filling its width. Scale the requested pixels with the image,
+            // including the part outside the viewport that can be scrolled to.
+            demand = max(layout.unrotatedImageSize.width, layout.unrotatedImageSize.height) * displayScale
+        }
+        let calculatedTarget = demand.isFinite ? Int(min(CGFloat(limit), max(1_024, demand.rounded(.up)))) : 1_024
         return ImageRenderRequest(
-            url: browser.selectedURL,
+            url: url,
             maxPixelSize: calculatedTarget,
             selectionGeneration: browser.selectionGeneration,
-            pageIndex: browser.pdfPageIndex
+            pageIndex: browser.pdfPageIndex,
+            sourcePixelSize: sourceSize
         )
     }
 

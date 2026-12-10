@@ -36,6 +36,28 @@ None was observed cancelled in a slot, and the final selection queued for
 about 0.14 ms. This trace leaves multi-window contention and heavier files
 unmeasured. Version 1.3.7 keeps its queue settings.
 
+## Long-image render stress
+
+On 2026-12-10, the Apple Silicon macOS 27.2.1 run exercised synthetic
+PNG and JPEG images with four distinct checkerboard bands. Each source went
+through the visible render coordinator at four zoom demands. The last render
+verified all four bands and the 32 Mi pixel output limit. Timings below are
+for the highest demand in each run.
+
+| Source | Highest-demand bitmap | Render | Peak process RSS |
+| --- | --- | ---: | ---: |
+| PNG 848 × 30,000 | 848 × 30,000 | 0.19 s | 360 MiB |
+| PNG 900 × 48,000 | 614 × 32,768 | 0.43 s | 358 MiB |
+| PNG 1,600 × 64,000 | 819 × 32,768 | 0.99 s | 642 MiB |
+| PNG 1,920 × 100,000 | 629 × 32,768 | 1.27 s | 409 MiB |
+| PNG 48,000 × 900 | 32,768 × 614 | 0.38 s | 410 MiB |
+| JPEG 900 × 48,000 | 614 × 32,768 | 0.44 s | 371 MiB |
+
+Four concurrent PNG view equivalents cancelled all 16 superseded requests.
+Each round retained its four latest frames and checked their dimensions and
+source fingerprints. These rounds completed in 1.79–2.09 s, with a peak
+process RSS of 777 MiB. RSS includes ImageIO's temporary decode buffers.
+
 ## 2026-10-15 — Apple M1 Pro / 16 GiB / macOS 27.0.1
 
 To run the current version of the same harness:

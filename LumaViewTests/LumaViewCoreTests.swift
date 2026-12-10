@@ -632,6 +632,40 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(ImageDecoder.maximumFallbackSourcePixels, 48_000_000)
     }
 
+    func testElongatedRasterKeepsNativePixelsOnDemandWithinAreaLimit() throws {
+        let file = directory.appendingPathComponent("long.png")
+        let source = CGSize(width: 320, height: 21_902)
+        try makePNG(at: file, width: Int(source.width), height: Int(source.height))
+
+        let fit = ImageRenderRequest(url: file, maxPixelSize: 1_600, sourcePixelSize: source)
+        let zoom = ImageRenderRequest(url: file, maxPixelSize: 9_000, sourcePixelSize: source)
+        let full = ImageRenderRequest(url: file, maxPixelSize: 24_000, sourcePixelSize: source)
+        XCTAssertEqual(fit.maxPixelSize, 2_048)
+        XCTAssertEqual(zoom.maxPixelSize, 9_216)
+        XCTAssertEqual(full.maxPixelSize, 21_902)
+        XCTAssertEqual(PreparedImageRender(full).estimatedBytes, 256 * 1_024 * 1_024)
+        let thumbnail = try XCTUnwrap(ImageDecoder.renderedImage(for: fit))
+        XCTAssertEqual(thumbnail.size.height, CGFloat(fit.maxPixelSize))
+        for request in [zoom, full] {
+            let image = try XCTUnwrap(ImageDecoder.renderedImage(for: request))
+            let bitmap = try XCTUnwrap(image.representations.first as? NSBitmapImageRep)
+            XCTAssertEqual(bitmap.pixelsHigh, request.maxPixelSize)
+        }
+        let image = try XCTUnwrap(ImageDecoder.renderedImage(for: full))
+        XCTAssertEqual(image.representations.first?.pixelsWide, Int(source.width))
+
+        let veryWide = CGSize(width: 100_000, height: 20_000)
+        let limit = ImageRenderRequest.pixelLimit(for: file, sourcePixelSize: veryWide)
+        XCTAssertLessThanOrEqual(limit, 13_000)
+        XCTAssertLessThanOrEqual(Double(limit * limit) / 5, 32 * 1_024 * 1_024)
+        let unsupported = file.deletingPathExtension().appendingPathExtension("gif")
+        XCTAssertEqual(ImageRenderRequest(url: unsupported, maxPixelSize: 24_000, sourcePixelSize: source).maxPixelSize, 5_120)
+        let replacement = CGSize(width: 1_000, height: 6_000)
+        try makePNG(at: file, width: Int(replacement.width), height: Int(replacement.height))
+        let replaced = try XCTUnwrap(ImageDecoder.renderedImage(for: full))
+        XCTAssertEqual(replaced.size, replacement)
+    }
+
     func testIdenticalRenderRequestsShareDecodeAndCancellationIsPerConsumer() async throws {
         let url = directory.appendingPathComponent("coalesced.png")
         try makePNG(at: url, width: 8, height: 8)
@@ -827,7 +861,7 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(small.width, 512, accuracy: 0.1)
         XCTAssertEqual(small.height, 256, accuracy: 0.1)
 
-        let raisedWithoutDistortion = try XCTUnwrap(ImageWindowSizing.aspectPreservingContentSize(
+        let raisedWithoutDistortion = try XCTUnwrap(ImageWindowSizing.usableContentSize(
             preferred: small,
             minimum: CGSize(width: 560, height: 335),
             maximum: maximum
@@ -837,13 +871,23 @@ final class LumaViewCoreTests: XCTestCase {
 
         // A tall document that cannot meet a landscape minimum stays within the
         // available screen and retains its image aspect ratio.
-        let extremePortrait = try XCTUnwrap(ImageWindowSizing.aspectPreservingContentSize(
+        let narrowPortrait = try XCTUnwrap(ImageWindowSizing.usableContentSize(
             preferred: CGSize(width: 380, height: 760),
             minimum: CGSize(width: 560, height: 335),
             maximum: maximum
         ))
-        XCTAssertEqual(extremePortrait.width / extremePortrait.height, 0.5, accuracy: 0.002)
-        XCTAssertLessThanOrEqual(extremePortrait.height, maximum.height)
+        XCTAssertEqual(narrowPortrait.width / narrowPortrait.height, 0.5, accuracy: 0.002)
+        XCTAssertLessThanOrEqual(narrowPortrait.height, maximum.height)
+        XCTAssertEqual(ImageWindowSizing.usableContentSize(
+            preferred: CGSize(width: 43, height: 760),
+            minimum: CGSize(width: 560, height: 380),
+            maximum: maximum
+        ), CGSize(width: 560, height: 760))
+        XCTAssertEqual(ImageWindowSizing.usableContentSize(
+            preferred: CGSize(width: 1_200, height: 68),
+            minimum: CGSize(width: 560, height: 380),
+            maximum: maximum
+        ), CGSize(width: 1_200, height: 380))
 
         let visibleFrame = NSRect(x: 100, y: 80, width: 1_440, height: 900)
         let centered = ImageWindowSizing.centeredFrame(
@@ -1693,6 +1737,37 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(information.camera, "NIKON CORPORATION")
         XCTAssertEqual(information.dimensions, "1 × 1")
         XCTAssertEqual(information.shutterCount, 12_345)
+    }
+
+    func testSonyShutterCountUsesTheVerifiedModelLayout() throws {
+        let url = directory.appendingPathComponent("camera.ARW")
+        let fixture = sonyShutterFixture(model: "ILCE-7M4", count: 12_345)
+        try fixture.write(to: url)
+        XCTAssertEqual(CameraShutterCount.read(from: url, make: "SONY", model: "ILCE-7M4"), 12_345)
+        XCTAssertNil(CameraShutterCount.read(from: url, make: "SONY", model: "ILCE-6700"))
+        XCTAssertNil(CameraShutterCount.read(from: url, make: "SONY", model: "ILCE-7M5"))
+
+        try fixture.dropLast().write(to: url)
+        XCTAssertNil(CameraShutterCount.read(from: url, make: "SONY", model: "ILCE-7M4"))
+    }
+
+    func testCanonShutterCountReadsOnlyValidTimedMetadata() throws {
+        let url = directory.appendingPathComponent("camera.CR3")
+        func read() -> UInt32? {
+            CameraShutterCount.read(from: url, make: "Canon", model: "Canon EOS R7")
+        }
+
+        let fixture = canonShutterFixture(count: 23_456)
+        try fixture.write(to: url)
+        XCTAssertEqual(read(), 23_456)
+        XCTAssertNil(CameraShutterCount.read(from: url, make: "Canon", model: "Canon EOS R5"))
+
+        for count in [UInt32(0), 65_535, .max] {
+            try canonShutterFixture(count: count).write(to: url)
+            XCTAssertNil(read())
+        }
+        try fixture.dropLast().write(to: url)
+        XCTAssertNil(read())
     }
 
     func testEXIFOrientationAgreesWithTheDecodedImageDimensions() throws {
@@ -2844,6 +2919,65 @@ final class LumaViewCoreTests: XCTestCase {
             (278, 4, 1, 1), (279, 4, 1, 1), (0x8769, 4, 1, exifOffset)
         ])
         try (header + root + make + exif + makerNote + Data([0])).write(to: url)
+    }
+
+    private func sonyShutterFixture(model: String, count: UInt32) -> Data {
+        let name = Data((model + "\0").utf8)
+        let exifOffset = UInt32(8 + 30 + name.count)
+        let noteOffset = exifOffset + 18
+        let settingsOffset = noteOffset + 18
+        var settings = Data(repeating: 0, count: 256)
+        for (index, byte) in metadataLittleEndian(count).enumerated() {
+            let value = Int(byte)
+            settings[0x3a + index] = value < 249 ? UInt8((value * value * value) % 249) : byte
+        }
+        return tiffFixtureHeader
+            + metadataDirectory([(0x0110, 2, UInt32(name.count), 38), (0x8769, 4, 1, exifOffset)])
+            + name + metadataDirectory([(0x927c, 7, 274, noteOffset)])
+            + metadataDirectory([(0x9050, 7, 256, settingsOffset)]) + settings
+    }
+
+    private func canonShutterFixture(count: UInt32) -> Data {
+        func words(_ values: UInt32...) -> Data {
+            Data(values.flatMap { value in withUnsafeBytes(of: value.bigEndian) { Array($0) } })
+        }
+        func box(_ type: String, _ payload: Data) -> Data {
+            words(UInt32(8 + payload.count)) + Data(type.utf8) + payload
+        }
+
+        let model = Data("Canon EOS R7\0".utf8)
+        let basic = tiffFixtureHeader + metadataDirectory([(0x0110, 2, UInt32(model.count), 26)]) + model
+        let uuid = Data([0x85, 0xc0, 0xb6, 0x87, 0x82, 0x0f, 0x11, 0xe0, 0x81, 0x11, 0xf4, 0xce, 0x46, 0x2b, 0x6a, 0x48])
+        var camera = Data(repeating: 0, count: 4_608)
+        camera.replaceSubrange(0..<2, with: [0xbb, 0xcc])
+        camera.replaceSubrange(0x0c93..<0x0c97, with: metadataLittleEndian(count))
+        let note = tiffFixtureHeader + metadataDirectory([(0x000d, 7, 4_608, 26)]) + camera
+        let record = metadataLittleEndian(UInt32(8 + note.count)) + metadataLittleEndian(UInt32(0x927c)) + note
+        let sample = metadataLittleEndian(UInt32(12 + record.count)) + metadataLittleEndian(UInt32(8)) + words(0) + record
+        func movie(sampleOffset: UInt32) -> Data {
+            let table = box("stsd", words(0, 1, 8) + Data("CTMD".utf8))
+                + box("stsc", words(0, 1, 1, 1, 1)) + box("stsz", words(0, UInt32(sample.count), 1))
+                + box("co64", words(0, 1, 0, sampleOffset))
+            return box("moov", box("uuid", uuid + box("CMT1", basic)) + box("trak", box("mdia", box("minf", box("stbl", table)))))
+        }
+        let fileType = box("ftyp", Data("crx ".utf8) + words(1))
+        return fileType + movie(sampleOffset: UInt32(fileType.count + movie(sampleOffset: 0).count + 8))
+            + box("mdat", sample)
+    }
+
+    private var tiffFixtureHeader: Data { Data([0x49, 0x49, 42, 0, 8, 0, 0, 0]) }
+
+    private func metadataDirectory(_ tags: [(UInt16, UInt16, UInt32, UInt32)]) -> Data {
+        var data = metadataLittleEndian(UInt16(tags.count))
+        for (id, type, count, value) in tags {
+            data += metadataLittleEndian(id) + metadataLittleEndian(type)
+                + metadataLittleEndian(count) + metadataLittleEndian(value)
+        }
+        return data + metadataLittleEndian(UInt32(0))
+    }
+
+    private func metadataLittleEndian<T: FixedWidthInteger>(_ value: T) -> Data {
+        withUnsafeBytes(of: value.littleEndian) { Data($0) }
     }
 
     private func makePNG(at url: URL, width: Int, height: Int) throws {

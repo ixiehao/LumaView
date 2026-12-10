@@ -4,6 +4,23 @@ All notable user-facing changes are recorded here. Version numbers follow
 `MAJOR.MINOR.PATCH`; a release tag must be `vX.Y.Z` and match the app's
 marketing version.
 
+## 1.3.9 — 2026-12-10
+
+### English
+
+- Image Information (⌘I) can display shutter counts for supported Canon CR3 and Sony ARW originals.
+- Resize image windows freely and see sharper zoomed detail in long PNG and JPEG images.
+
+### 简体中文
+
+- 图片信息（⌘I）支持查看部分佳能 CR3 和索尼 ARW 原片的快门次数。
+- 图片窗口可自由调整宽高，长幅 PNG 和 JPEG 放大后更清晰。
+
+### 日本語
+
+- 画像情報（⌘I）で、対応するキヤノン CR3 とソニー ARW の撮影原本のシャッター回数を表示できます。
+- 画像ウインドウの幅と高さを自由に変更でき、縦長や横長の PNG・JPEG を拡大したときも鮮明に表示できます。
+
 ## 1.3.8 — 2026-12-08
 
 ### English

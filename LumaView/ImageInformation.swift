@@ -69,7 +69,7 @@ enum ImageInformationReader {
             aperture: formattedAperture(number(in: exif, for: kCGImagePropertyExifFNumber)),
             iso: formattedISO(exif?[kCGImagePropertyExifISOSpeedRatings]),
             focalLength: formattedFocalLength(number(in: exif, for: kCGImagePropertyExifFocalLength)),
-            shutterCount: nikonShutterCount(in: properties)
+            shutterCount: nikonShutterCount(in: properties) ?? CameraShutterCount.read(from: url, make: make, model: model)
         )
         if url.pathExtension.lowercased() == "pdf",
            let metadata = ImageDecoder.documentMetadata(for: url, pageIndex: pageIndex) {

@@ -37,6 +37,11 @@ enum ViewerGeometry {
         let canvasSize: CGSize
     }
 
+    static func isElongated(_ size: CGSize) -> Bool {
+        guard let size = validatedSize(size) else { return false }
+        return max(size.width, size.height) / min(size.width, size.height) >= 4
+    }
+
     static func displayedSize(for imageSize: CGSize, rotation: QuarterTurn) -> CGSize? {
         guard imageSize.width > 0, imageSize.height > 0,
               imageSize.width.isFinite, imageSize.height.isFinite else { return nil }

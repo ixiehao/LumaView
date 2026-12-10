@@ -1,6 +1,7 @@
 import AppKit
 import Darwin
 import ImageIO
+import UniformTypeIdentifiers
 
 typealias ImageCancellationProbe = @Sendable () -> Bool
 
@@ -496,7 +497,9 @@ final class ImageMemoryCache: @unchecked Sendable {
     }
 
     private static func byteCost(for image: NSImage, fallbackPixelSize: Int) -> Int {
-        if let bitmap = image.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+        let bitmap = image.representations.lazy.compactMap { ($0 as? NSBitmapImageRep)?.cgImage }.first
+            ?? image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        if let bitmap {
             // High-bit-depth ImageIO output can use more than four bytes per
             // pixel. Charge its actual row stride instead of capping the cost
             // at the requested dimensions and quietly exceeding the LRU budget.
@@ -551,18 +554,40 @@ enum ImageDecodeQueue {
 }
 
 struct ImageRenderRequest: Hashable, Sendable {
+    static let standardPixelLimit = 5_120
+    private static let detailedRasterPixelArea = 32 * 1_024 * 1_024
+    private static let detailedRasterLongEdge = 32_768
+
     let url: URL?
     let maxPixelSize: Int
     let selectionGeneration: Int
     let pageIndex: Int
 
-    init(url: URL?, maxPixelSize: Int, selectionGeneration: Int = 0, pageIndex: Int = 0) {
+    init(url: URL?, maxPixelSize: Int, selectionGeneration: Int = 0, pageIndex: Int = 0,
+         sourcePixelSize: CGSize? = nil) {
         self.url = url
         self.selectionGeneration = selectionGeneration
         self.pageIndex = pageIndex
         // Bucket sizes prevent tiny resize/zoom changes from decoding a fresh image.
-        let size = max(1_024, min(maxPixelSize, 5_120))
-        self.maxPixelSize = ((size + 511) / 512) * 512
+        let limit = Self.pixelLimit(for: url, sourcePixelSize: sourcePixelSize)
+        let size = max(1_024, min(maxPixelSize, limit))
+        self.maxPixelSize = min(limit, ((size + 511) / 512) * 512)
+    }
+
+    static func pixelLimit(for url: URL?, sourcePixelSize: CGSize?) -> Int {
+        guard let url, ["png", "jpg", "jpeg", "jpe", "jfif"].contains(url.pathExtension.lowercased()),
+              let size = sourcePixelSize, ViewerGeometry.isElongated(size) else { return standardPixelLimit }
+        let longest = max(size.width, size.height)
+        let shortest = min(size.width, size.height)
+        let areaLimitedEdge = (CGFloat(detailedRasterPixelArea) * (longest / shortest)).squareRoot()
+        return max(standardPixelLimit, Int(min(longest, areaLimitedEdge, CGFloat(detailedRasterLongEdge))))
+    }
+
+    var estimatedBytes: Int {
+        // Extended requests have a separate area cap. Reserve that allowance
+        // until decode finishes, even if the actual file uses less memory.
+        if maxPixelSize > Self.standardPixelLimit { return Self.detailedRasterPixelArea * 8 }
+        return maxPixelSize * maxPixelSize * 8
     }
 }
 
@@ -577,7 +602,7 @@ struct PreparedImageRender: Sendable {
     var estimatedBytes: Int {
         // Square, potentially high-bit-depth pixels. This is an admission
         // estimate for in-flight work; the LRU separately counts actual bytes.
-        request.maxPixelSize * request.maxPixelSize * 8
+        request.estimatedBytes
     }
 
     init(_ request: ImageRenderRequest) {
@@ -1067,16 +1092,42 @@ enum ImageDecoder {
         }
         guard let source = imageSource(for: url, isCancelled: isCancelled) else {
             guard url.pathExtension.lowercased() != "sketch" else { return nil }
-            return fallbackDecode(url: url, maxPixelSize: maxPixelSize, isCancelled: isCancelled)
+            return fallbackDecode(url: url, maxPixelSize: min(maxPixelSize, ImageRenderRequest.standardPixelLimit),
+                                  isCancelled: isCancelled)
+        }
+        var target = maxPixelSize
+        if target > ImageRenderRequest.standardPixelLimit {
+            // Recheck the source here because the file may have changed since
+            // the canvas read its dimensions. Use only single-frame PNG/JPEG.
+            let type = CGImageSourceGetType(source) as String?
+            let size: CGSize?
+            if (type == UTType.png.identifier || type == UTType.jpeg.identifier),
+               CGImageSourceGetCount(source) == 1,
+               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] {
+                size = orientedPixelSize(from: properties)
+            } else {
+                size = nil
+            }
+            target = min(target, ImageRenderRequest.pixelLimit(for: url, sourcePixelSize: size))
         }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+            kCGImageSourceThumbnailMaxPixelSize: target
         ]
         guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary), !isCancelled() else {
-            return fallbackDecode(url: url, maxPixelSize: maxPixelSize, isCancelled: isCancelled)
+            return fallbackDecode(url: url, maxPixelSize: min(target, ImageRenderRequest.standardPixelLimit),
+                                  isCancelled: isCancelled)
+        }
+        if target > ImageRenderRequest.standardPixelLimit {
+            // Keep the native pixels as a bitmap rep. AppKit can otherwise
+            // create a Retina-sized cache of the entire long image.
+            let bitmap = NSBitmapImageRep(cgImage: cgImage)
+            let image = NSImage(size: bitmap.size)
+            image.cacheMode = .never
+            image.addRepresentation(bitmap)
+            return image
         }
         return NSImage(cgImage: cgImage, size: .zero)
     }
