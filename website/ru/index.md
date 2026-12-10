@@ -8,7 +8,7 @@
 
 Лёгкая нативная программа для просмотра изображений на Mac. Откройте снимок и просматривайте папку.
 
-[Скачать v1.3.8](https://ixiehao.github.io/LumaView/ru/#download) [Исходный код](https://github.com/ixiehao/LumaView)
+[Скачать v1.3.10](https://ixiehao.github.io/LumaView/ru/#download) [Исходный код](https://github.com/ixiehao/LumaView)
 
 macOS 12+ · Apple Silicon / Intel · около 2 МБ каждый установщик
 
@@ -48,7 +48,7 @@ JPEG, PNG, HEIC, HEIF, анимация GIF и WebP, TIFF, BMP, ICO, ICNS, JPEG 
 
 Меню Apple → «Об этом Mac»: для чипа серии M выберите Apple Silicon, для процессора Intel — Intel.
 
-[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.8/LumaView-1.3.8-Mac-AppleSilicon.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.8/LumaView-1.3.8-Mac-Intel.dmg)
+[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.10/LumaView-1.3.10-Mac-AppleSilicon.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.10/LumaView-1.3.10-Mac-Intel.dmg)
 
 macOS 12+ · Около 2 МБ на версию
 
