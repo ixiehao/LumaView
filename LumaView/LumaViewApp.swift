@@ -1193,13 +1193,18 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
     }
 
     func windowDidExitFullScreen(_ notification: Notification) {
-        defer { finishFullScreenTransition() }
-        guard let pixelSize = browser.originalPixelSize,
-              let selectedURL = browser.selectedURL else { return }
-        // Full-screen selection/rotation deliberately skips ordinary window
-        // sizing. Reapply the current image after AppKit restores the old frame.
-        sizedDocumentURL = nil
-        applyDocumentSize(for: pixelSize, documentURL: selectedURL, quarterTurn: browser.quarterTurn)
+        finishFullScreenTransition()
+        // AppKit can still restore its saved frame while delivering this
+        // notification. Refit on the next main-queue turn, using the current
+        // image and rotation in case the selection changed during the exit.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let window = self.window, window.isVisible,
+                  !self.isFullScreenTransitionInProgress, !window.styleMask.contains(.fullScreen),
+                  let pixelSize = self.browser.originalPixelSize,
+                  let selectedURL = self.browser.selectedURL else { return }
+            self.sizedDocumentURL = nil
+            self.applyDocumentSize(for: pixelSize, documentURL: selectedURL, quarterTurn: self.browser.quarterTurn)
+        }
     }
 
     func windowDidFailToEnterFullScreen(_ window: NSWindow) {
