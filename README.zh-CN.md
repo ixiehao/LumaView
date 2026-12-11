@@ -14,7 +14,7 @@ macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
 
 | 打开文件 | 浏览文件夹 |
 | --- | --- |
-| ![LumaView 中文欢迎界面，仅保留一个打开文件入口](docs/assets/lumaview-welcome.png) | ![LumaView 图片浏览界面，显示文件夹位置和前后浏览操作](docs/assets/lumaview-browse.png) |
+| ![LumaView 中文欢迎界面，提供打开文件或文件夹的按钮](website/assets/lumaview-welcome-zh.webp) | ![LumaView 图片浏览界面，显示文件夹位置和前后浏览操作](website/assets/lumaview-browse.webp) |
 
 ## 功能
 

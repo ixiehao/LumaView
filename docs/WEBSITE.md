@@ -13,6 +13,8 @@
 
 `website/` is a source directory, not part of the public URL. Keep the public address and existing external links unchanged.
 
+Page illustrations use WebP. The photo-led hero and gallery offer smaller variants via `srcset`. The localized welcome screens use lossless WebP, with matching full-size files shared by the project READMEs. Keep image dimensions and width descriptors in sync when replacing files. Published PNG screenshot paths remain available for older links. Apple Touch and manifest icons use PNG.
+
 ## Local preview
 
 Run from the repository root:
@@ -68,6 +70,8 @@ npm run notify:search
 ```
 
 `Scripts/search-content.py --check` checks canonical/hreflang and sharing metadata, real static body text, schema, sitemap language coverage, Markdown parity and AI reading links. `--self-test` verifies text/link extraction and rejection of empty or stale content. Pages still requires all responsive browser checks before deployment. Generated reading files under `website/` are committed with their source, so stale content can be rejected before publication.
+
+Each locale uses a 1200 × 630 sRGB PNG for Open Graph and X. The cards use the same screenshot and app icon, with localized captions from `website/content.json`. Regenerate the PNGs on macOS with `swift Scripts/create-social-preview.swift website/assets/lumaview-browse.png website/assets/lumaview-app-icon.png website`. Use lossless PNG optimization and compare decoded pixels before replacing the exported cards. The previous sharing JPG remains at its published address.
 
 A separate, project-scoped IndexNow ownership file is published at `indexnow-key.txt`. The deployment-dependent notification job first reads that public file, then submits only this site's canonical pages. HTTP 200 means received; 202 means received with ownership verification pending. A failed external notification warns and can be retried; core checks and deployment gates remain strict. Acceptance is not indexing or an AI citation.
 

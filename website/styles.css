@@ -155,7 +155,7 @@ h1 em, h2 em {
 .compatibility { margin: 21px 0 0; color: var(--quiet); font-size: 14px; font-weight: 550; }
 
 .hero-shot { justify-self: end; width: min(100%, 440px); margin: 0; }
-.hero-shot img, .welcome-shot img, .multiwindow-shot img { width: 100%; border-radius: 20px; }
+.hero-shot img, .welcome-shot img, .multiwindow-shot img { width: 100%; height: auto; border-radius: 20px; }
 
 .section { padding-top: 108px; }
 .section-heading { max-width: 650px; margin-bottom: 52px; }
@@ -192,7 +192,7 @@ h2 {
 .multiwindow-copy .section-heading { margin-bottom: 26px; }
 .multiwindow-lede { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.8; }
 .multiwindow-shot { margin: 0; }
-.multiwindow-shot img { height: auto; border-radius: 18px; }
+.multiwindow-shot img { border-radius: 18px; }
 .multiwindow-shot figcaption { margin-top: 8px; color: var(--quiet); font-size: 12px; text-align: right; }
 .multiwindow-shot figcaption a { text-decoration: underline; text-underline-offset: 0.2em; }
 

@@ -12,7 +12,7 @@
 
 macOS 12 以降 · Apple Silicon / Intel · インストーラ各約 2 MB
 
-![LumaView のネイティブウインドウで画像を表示。上部に前後移動、拡大、回転の操作があります](https://ixiehao.github.io/LumaView/assets/lumaview-browse.png?v=20261017-alpha)
+![LumaView のネイティブウインドウで画像を表示。上部に前後移動、拡大、回転の操作があります](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
 複数の画像を同時に
 
@@ -28,7 +28,7 @@ macOS 12 以降 · Apple Silicon / Intel · インストーラ各約 2 MB
 
 ### よく使う操作を、 すぐに見つける。
 
-![中央に「ファイルを開く」だけを置いた LumaView のネイティブ歓迎画面](https://ixiehao.github.io/LumaView/assets/lumaview-welcome.png?v=20261017-alpha)
+![中央にファイルまたはフォルダを開くボタンがある LumaView の起動画面](https://ixiehao.github.io/LumaView/assets/lumaview-welcome-ja.webp)
 
 #### フォルダ内を移動
 

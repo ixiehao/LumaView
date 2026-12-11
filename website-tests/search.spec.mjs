@@ -12,6 +12,20 @@ for (const language of languages) {
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
       await expect(page.locator('link[type="text/markdown"]')).toHaveAttribute('href', canonical + 'index.md');
       await expect(page.locator('link[rel="describedby"]')).toHaveAttribute('href', site.url + 'llms.txt');
+      const sharePath = `assets/social-preview-${language}.png`;
+      for (const selector of ['meta[property="og:image"]', 'meta[property="og:image:secure_url"]', 'meta[name="twitter:image"]']) {
+        await expect(page.locator(selector)).toHaveAttribute('content', site.url + sharePath);
+      }
+      await expect(page.locator('meta[property="og:image:type"]')).toHaveAttribute('content', 'image/png');
+      const shareImage = await page.request.get(new URL(sharePath, baseURL).href);
+      expect(shareImage.ok()).toBe(true);
+      expect(shareImage.headers()['content-type']).toContain('image/png');
+      const png = await shareImage.body();
+      expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+      for (const [key, offset, size] of [['width', 16, 1200], ['height', 20, 630]]) {
+        expect(png.readUInt32BE(offset)).toBe(size);
+        await expect(page.locator(`meta[property="og:image:${key}"]`)).toHaveAttribute('content', String(size));
+      }
       expect(await page.locator('main').innerText()).not.toMatch(/\{\{\w+\}\}/);
       expect((await page.locator('main').innerText()).trim().length).toBeGreaterThan(80);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

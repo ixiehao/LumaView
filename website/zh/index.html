@@ -17,6 +17,7 @@
     <link rel="alternate" hreflang="ko" href="https://ixiehao.github.io/LumaView/ko/" />
     <link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/LumaView/" />
     <link rel="icon" type="image/png" sizes="512x512" href="../assets/lumaview-app-icon.png" />
+    <link rel="icon" type="image/webp" sizes="144x144" href="../assets/lumaview-app-icon-144.webp" />
     <link rel="apple-touch-icon" sizes="512x512" href="../assets/lumaview-app-icon.png" />
     <link rel="manifest" href="../manifest.webmanifest" />
     <meta id="og-title" property="og:title" content="LumaView · 轻量 Mac 看图软件，支持 GIF 与动态 WebP" />
@@ -31,17 +32,17 @@
     <meta property="og:locale:alternate" content="es_ES" />
     <meta property="og:locale:alternate" content="ja_JP" />
     <meta property="og:locale:alternate" content="ko_KR" />
-    <meta property="og:image" content="https://ixiehao.github.io/LumaView/assets/social-preview.jpg?v=20261017-canvas-fill" />
-    <meta property="og:image:secure_url" content="https://ixiehao.github.io/LumaView/assets/social-preview.jpg?v=20261017-canvas-fill" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1280" />
-    <meta property="og:image:height" content="640" />
-    <meta id="og-image-alt" property="og:image:alt" content="LumaView 在原生窗口中浏览图片，顶部有上一张、下一张、缩放和旋转操作" />
+    <meta id="og-image" property="og:image" content="https://ixiehao.github.io/LumaView/assets/social-preview-zh.png" />
+    <meta id="og-image-secure" property="og:image:secure_url" content="https://ixiehao.github.io/LumaView/assets/social-preview-zh.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta id="og-image-alt" property="og:image:alt" content="LumaView · 轻量 Mac 原生看图软件" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta id="twitter-title" name="twitter:title" content="LumaView · 轻量 Mac 看图软件，支持 GIF 与动态 WebP" />
     <meta id="twitter-description" name="twitter:description" content="轻巧的 Mac 原生看图软件，支持 JPEG、PNG、GIF、动态 WebP 等格式，浏览文件夹、多窗口对比和阅读 PDF。" />
-    <meta name="twitter:image" content="https://ixiehao.github.io/LumaView/assets/social-preview.jpg?v=20261017-canvas-fill" />
-    <meta id="twitter-image-alt" name="twitter:image:alt" content="LumaView 在原生窗口中浏览图片，顶部有上一张、下一张、缩放和旋转操作" />
+    <meta id="twitter-image" name="twitter:image" content="https://ixiehao.github.io/LumaView/assets/social-preview-zh.png" />
+    <meta id="twitter-image-alt" name="twitter:image:alt" content="LumaView · 轻量 Mac 原生看图软件" />
     <title>LumaView · 轻量 Mac 看图软件，支持 GIF 与动态 WebP</title>
     <script id="software-schema" type="application/ld+json">
 {
@@ -60,9 +61,9 @@
   ],
   "codeRepository": "https://github.com/ixiehao/LumaView",
   "license": "https://github.com/ixiehao/LumaView/blob/main/LICENSE",
-  "image": "https://ixiehao.github.io/LumaView/assets/social-preview.jpg?v=20261017-canvas-fill",
+  "image": "https://ixiehao.github.io/LumaView/assets/social-preview-zh.png",
   "screenshot": [
-    "https://ixiehao.github.io/LumaView/assets/lumaview-browse.png?v=20261017-alpha",
+    "https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp",
     "https://ixiehao.github.io/LumaView/assets/lumaview-multiwindow-gallery.webp"
   ],
   "isAccessibleForFree": true,
@@ -81,7 +82,7 @@
   ]
 }
     </script>
-    <link rel="stylesheet" href="../styles.css?v=91855e612fd1" />
+    <link rel="stylesheet" href="../styles.css?v=89b435b276ec" />
     <!-- search-discovery:start -->
     <link rel="alternate" type="text/markdown" href="https://ixiehao.github.io/LumaView/zh/index.md" />
     <link rel="describedby" type="text/plain" href="https://ixiehao.github.io/LumaView/llms.txt" />
@@ -90,7 +91,7 @@
   <body>
     <header class="nav wrap">
       <a class="brand" href="#top" aria-label="LumaView 首页" data-i18n-aria="homeLabel">
-        <img src="../assets/lumaview-app-icon.png" alt="" />
+        <img src="../assets/lumaview-app-icon-144.webp" width="27" height="27" alt="" />
         <span>LumaView</span>
       </a>
       <nav aria-label="主导航" data-i18n-aria="navigationLabel">
@@ -131,7 +132,11 @@
         </div>
 
         <figure class="hero-shot reveal">
-          <img src="../assets/lumaview-browse.png?v=20261017-alpha" alt="LumaView 在原生窗口中浏览图片，顶部有上一张、下一张、缩放和旋转操作" data-i18n-alt="heroImageAlt" />
+          <img src="../assets/lumaview-browse.webp"
+               srcset="../assets/lumaview-browse-640.webp 640w, ../assets/lumaview-browse-880.webp 880w, ../assets/lumaview-browse.webp 1170w"
+               sizes="(max-width: 453px) 86vw, (max-width: 720px) 390px, (max-width: 900px) 420px, 440px"
+               width="1170" height="1706" fetchpriority="high"
+               alt="LumaView 在原生窗口中浏览图片，顶部有上一张、下一张、缩放和旋转操作" data-i18n-alt="heroImageAlt" />
         </figure>
       </section>
 
@@ -144,7 +149,11 @@
           <p class="multiwindow-lede" data-i18n="windowsLede">每张图片独立成窗，各自保留缩放与浏览进度。把窗口并排摆好，同时比较细节。</p>
         </div>
         <figure class="multiwindow-shot reveal">
-          <img src="../assets/lumaview-multiwindow-gallery.webp" width="1780" height="1415" alt="四个层叠的 LumaView 窗口，分别显示海浪版画、梅花、睡莲和麦垛" data-i18n-alt="windowsImageAlt" loading="lazy" />
+          <img src="../assets/lumaview-multiwindow-gallery.webp"
+               srcset="../assets/lumaview-multiwindow-gallery-960.webp 960w, ../assets/lumaview-multiwindow-gallery.webp 1780w"
+               sizes="(max-width: 720px) calc(100vw - 32px), (max-width: 900px) 54vw, (max-width: 1228px) 57vw, 695px"
+               width="1780" height="1415" loading="lazy" decoding="async"
+               alt="四个层叠的 LumaView 窗口，分别显示海浪版画、梅花、睡莲和麦垛" data-i18n-alt="windowsImageAlt" />
           <figcaption><a href="https://github.com/ixiehao/LumaView/blob/main/website/THIRD-PARTY-NOTICES.md#multi-window-artwork" data-i18n="windowsImageCredits">作品来源</a></figcaption>
         </figure>
       </section>
@@ -156,7 +165,11 @@
         </div>
         <div class="experience-layout">
           <figure class="welcome-shot reveal">
-            <img src="../assets/lumaview-welcome.png?v=20261017-alpha" alt="LumaView 原生欢迎界面，中央保留一个打开文件操作" data-i18n-alt="welcomeImageAlt" loading="lazy" />
+            <img src="../assets/lumaview-welcome-zh.webp"
+                 srcset="../assets/lumaview-welcome-zh-768.webp 768w, ../assets/lumaview-welcome-zh.webp 1400w"
+                 sizes="(max-width: 720px) calc(100vw - 32px), (max-width: 1228px) 50vw, 605px"
+                 width="1400" height="1064" loading="lazy" decoding="async"
+                 alt="LumaView 欢迎界面，中央是打开文件或文件夹的按钮" data-i18n-alt="welcomeImageAlt" />
           </figure>
           <div class="feature-list">
             <article class="feature reveal">
@@ -177,7 +190,7 @@
 
       <section class="download wrap section" id="download">
         <div class="download-card reveal">
-          <img src="../assets/lumaview-app-icon.png" alt="" />
+          <img src="../assets/lumaview-app-icon-144.webp" width="72" height="72" alt="" loading="lazy" />
           <div>
             <p class="eyebrow"><span data-i18n="readyEyebrow">现在开始看图</span></p>
             <h2 data-i18n="downloadTitle">免费下载<br /><em>LumaView。</em></h2>
@@ -196,7 +209,7 @@
     </main>
 
     <footer class="footer wrap">
-      <a class="brand" href="#top"><img src="../assets/lumaview-app-icon.png" alt="" /><span>LumaView</span></a>
+      <a class="brand" href="#top"><img src="../assets/lumaview-app-icon-144.webp" width="24" height="24" alt="" /><span>LumaView</span></a>
       <p data-i18n="footerTagline">本地原生图片浏览器 · 由 ixiehao 制作</p>
       <div><a href="https://github.com/ixiehao/LumaView" target="_blank" rel="noreferrer">GitHub</a><a href="https://github.com/ixiehao/LumaView/issues" target="_blank" rel="noreferrer" data-i18n="footerIssues">反馈</a><a href="https://github.com/ixiehao/LumaView/releases" target="_blank" rel="noreferrer" data-i18n="footerReleases">版本</a></div>
     </footer>

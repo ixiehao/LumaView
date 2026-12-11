@@ -12,7 +12,7 @@ Un visor de imágenes nativo y ligero para Mac. Abre una imagen y recorre su car
 
 macOS 12+ · Apple Silicon / Intel · unos 2 MB por instalador
 
-![LumaView muestra una imagen en una ventana nativa con controles de navegación, zoom y giro.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.png?v=20261017-alpha)
+![LumaView muestra una imagen en una ventana nativa con controles de navegación, zoom y giro.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
 Varias imágenes a la vez
 
@@ -28,7 +28,7 @@ Para ver imágenes cada día
 
 ### Lo que necesitas, siempre a mano.
 
-![Pantalla de bienvenida de LumaView con un botón para abrir un archivo.](https://ixiehao.github.io/LumaView/assets/lumaview-welcome.png?v=20261017-alpha)
+![Pantalla de bienvenida de LumaView con un botón para abrir un archivo o una carpeta.](https://ixiehao.github.io/LumaView/assets/lumaview-welcome-es.webp)
 
 #### Recorre una carpeta
 

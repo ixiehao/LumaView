@@ -8,7 +8,11 @@ enum SocialPreviewError: Error {
     case unableToWrite(String)
 }
 
-private let canvas = NSSize(width: 1280, height: 640)
+private let canvas = NSSize(width: 1200, height: 630)
+
+private struct SocialCardCopy: Decodable {
+    let socialCardCaption: String
+}
 
 private func color(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat, _ alpha: CGFloat = 1) -> NSColor {
     NSColor(calibratedRed: red, green: green, blue: blue, alpha: alpha)
@@ -63,7 +67,7 @@ private func drawImageAspectFit(_ image: NSImage, in rect: NSRect) {
     )
 }
 
-private func render(screenshot: NSImage, icon: NSImage) throws -> Data {
+private func render(screenshot: NSImage, icon: NSImage, caption: String) throws -> Data {
     guard let bitmap = NSBitmapImageRep(
         bitmapDataPlanes: nil,
         pixelsWide: Int(canvas.width),
@@ -92,61 +96,48 @@ private func render(screenshot: NSImage, icon: NSImage) throws -> Data {
     fill(NSRect(origin: .zero, size: canvas), color: color(0.985, 0.984, 0.976))
 
     let divider = NSBezierPath()
-    divider.move(to: NSPoint(x: 680, y: 84))
-    divider.line(to: NSPoint(x: 680, y: 556))
+    divider.move(to: NSPoint(x: 634, y: 84))
+    divider.line(to: NSPoint(x: 634, y: 546))
     divider.lineWidth = 1
     color(0.87, 0.87, 0.84).setStroke()
     divider.stroke()
 
-    drawImageAspectFit(icon, in: NSRect(x: 92, y: 428, width: 42, height: 42))
-    drawText(
-        "NATIVE IMAGE VIEWER FOR MAC",
-        in: NSRect(x: 148, y: 440, width: 390, height: 17),
-        size: 13,
-        weight: .semibold,
-        color: color(0.28, 0.32, 0.37)
-    )
+    drawImageAspectFit(icon, in: NSRect(x: 82, y: 441, width: 54, height: 54))
     drawText(
         "LumaView",
-        in: NSRect(x: 90, y: 347, width: 510, height: 67),
-        size: 56,
+        in: NSRect(x: 82, y: 349, width: 480, height: 80),
+        size: 64,
         weight: .bold,
         color: color(0.09, 0.11, 0.14)
     )
     drawText(
-        "A minimal, native image viewer for Mac.",
-        in: NSRect(x: 92, y: 303, width: 500, height: 29),
-        size: 21,
+        caption,
+        in: NSRect(x: 84, y: 297, width: 508, height: 36),
+        size: 24,
         weight: .medium,
         color: color(0.23, 0.27, 0.31)
     )
     drawText(
-        "Browse · Zoom · Rotate",
-        in: NSRect(x: 92, y: 251, width: 360, height: 24),
+        "macOS 12+  ·  Apple Silicon / Intel",
+        in: NSRect(x: 84, y: 126, width: 465, height: 24),
         size: 17,
         weight: .medium,
-        color: color(0.08, 0.46, 0.73)
-    )
-    drawText(
-        "macOS 12+  ·  Intel + Apple Silicon",
-        in: NSRect(x: 92, y: 126, width: 370, height: 18),
-        size: 13,
-        weight: .medium,
-        color: color(0.40, 0.43, 0.46)
+        color: color(0.34, 0.37, 0.40)
     )
 
     // Keep every pixel of the real app capture visible: no crop, mask, or invented frame.
-    drawImageAspectFit(screenshot, in: NSRect(x: 779, y: 50, width: 408, height: 540))
+    drawImageAspectFit(screenshot, in: NSRect(x: 691, y: 51, width: 434, height: 528))
 
     NSGraphicsContext.restoreGraphicsState()
-    guard let jpeg = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.90]) else {
+    guard let srgb = bitmap.converting(to: .sRGB, renderingIntent: .relativeColorimetric),
+          let png = srgb.representation(using: .png, properties: [:]) else {
         throw SocialPreviewError.unableToWrite("preview")
     }
-    return jpeg
+    return png
 }
 
 guard CommandLine.arguments.count == 4 else {
-    fputs("Usage: create-social-preview.swift <running-app-screenshot> <app-icon> <social-preview.jpg>\\n", stderr)
+    fputs("Usage: create-social-preview.swift <running-app-screenshot> <app-icon> <website-directory>\\n", stderr)
     throw SocialPreviewError.invalidArguments
 }
 
@@ -159,5 +150,12 @@ guard let icon = NSImage(contentsOf: iconURL) else {
     throw SocialPreviewError.unreadableImage(iconURL.path)
 }
 
-try render(screenshot: screenshot, icon: icon)
-    .write(to: URL(fileURLWithPath: CommandLine.arguments[3]), options: .atomic)
+let website = URL(fileURLWithPath: CommandLine.arguments[3], isDirectory: true)
+let content = try Data(contentsOf: website.appendingPathComponent("content.json"))
+private let editions = try JSONDecoder().decode([String: SocialCardCopy].self, from: content)
+for language in editions.keys.sorted() {
+    guard let copy = editions[language] else { continue }
+    let output = website.appendingPathComponent("assets/social-preview-\(language).png")
+    try render(screenshot: screenshot, icon: icon, caption: copy.socialCardCaption)
+        .write(to: output, options: .atomic)
+}

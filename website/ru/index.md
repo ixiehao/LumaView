@@ -12,7 +12,7 @@
 
 macOS 12+ · Apple Silicon / Intel · около 2 МБ каждый установщик
 
-![Изображение в нативном окне LumaView с кнопками перехода, масштабирования и поворота.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.png?v=20261017-alpha)
+![Изображение в нативном окне LumaView с кнопками перехода, масштабирования и поворота.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
 Несколько изображений сразу
 
@@ -28,7 +28,7 @@ macOS 12+ · Apple Silicon / Intel · около 2 МБ каждый устан�
 
 ### Нужные действия — всегда под рукой.
 
-![Стартовый экран LumaView с кнопкой открытия файла.](https://ixiehao.github.io/LumaView/assets/lumaview-welcome.png?v=20261017-alpha)
+![Экран приветствия LumaView с кнопкой открытия файла или папки.](https://ixiehao.github.io/LumaView/assets/lumaview-welcome-ru.webp)
 
 #### Просмотр папки
 

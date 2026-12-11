@@ -12,7 +12,7 @@
 
 macOS 12+ · Apple Silicon / Intel · 每个安装包约 2 MB
 
-![LumaView 在原生窗口中浏览图片，顶部有上一张、下一张、缩放和旋转操作](https://ixiehao.github.io/LumaView/assets/lumaview-browse.png?v=20261017-alpha)
+![LumaView 在原生窗口中浏览图片，顶部有上一张、下一张、缩放和旋转操作](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
 多图同看
 
@@ -28,7 +28,7 @@ macOS 12+ · Apple Silicon / Intel · 每个安装包约 2 MB
 
 ### 常用操作， 顺手就能找到。
 
-![LumaView 原生欢迎界面，中央保留一个打开文件操作](https://ixiehao.github.io/LumaView/assets/lumaview-welcome.png?v=20261017-alpha)
+![LumaView 欢迎界面，中央是打开文件或文件夹的按钮](https://ixiehao.github.io/LumaView/assets/lumaview-welcome-zh.webp)
 
 #### 文件夹浏览
 

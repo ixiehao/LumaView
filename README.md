@@ -15,7 +15,7 @@ Apple menu → **About This Mac**: choose Apple Silicon for an M-series chip, or
 
 | Open a file | Browse its folder |
 | --- | --- |
-| ![LumaView native welcome screen with one Open File action](docs/assets/lumaview-welcome.png) | ![LumaView browsing images with folder position and previous-next controls](docs/assets/lumaview-browse.png) |
+| ![LumaView native welcome screen with a button to open a file or folder](website/assets/lumaview-welcome.webp) | ![LumaView browsing images with folder position and previous-next controls](website/assets/lumaview-browse.webp) |
 
 ## Highlights
 

@@ -14,7 +14,7 @@ Apple メニュー → **「この Mac について」**で確認できます。
 
 | ファイルを開く | フォルダ内を閲覧 |
 | --- | --- |
-| ![「ファイルを開く」だけを置いた LumaView のネイティブ歓迎画面](docs/assets/lumaview-welcome.png) | ![フォルダ内の位置と前後移動の操作を表示した LumaView の画像閲覧画面](docs/assets/lumaview-browse.png) |
+| ![「ファイルまたはフォルダを開く」ボタンがある LumaView のネイティブ歓迎画面](website/assets/lumaview-welcome-ja.webp) | ![フォルダ内の位置と前後移動の操作を表示した LumaView の画像閲覧画面](website/assets/lumaview-browse.webp) |
 
 ## 主な機能
 

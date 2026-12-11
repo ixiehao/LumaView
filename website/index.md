@@ -12,7 +12,7 @@ A lightweight native Mac image viewer. Open a picture and browse its folder with
 
 macOS 12+ · Apple Silicon / Intel · ~2 MB per installer
 
-![LumaView browsing an image in its native window, with previous, next, zoom, and rotate controls](https://ixiehao.github.io/LumaView/assets/lumaview-browse.png?v=20261017-alpha)
+![LumaView browsing an image in its native window, with previous, next, zoom, and rotate controls](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
 Side-by-side comparison
 
@@ -28,7 +28,7 @@ Everyday viewing
 
 ### Useful controls, right where you need them.
 
-![LumaView native welcome screen with a single Open File action](https://ixiehao.github.io/LumaView/assets/lumaview-welcome.png?v=20261017-alpha)
+![LumaView welcome screen with a button to open a file or folder](https://ixiehao.github.io/LumaView/assets/lumaview-welcome.webp)
 
 #### Browse a folder
 

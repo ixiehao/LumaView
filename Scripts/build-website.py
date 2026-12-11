@@ -43,9 +43,12 @@ def generate(source, copy, language, page_path=None):
     text = re.sub(r'<[\w-]+\b[^>]*data-i18n-aria="[^"]+"[^>]*>', aria, text)
     text = re.sub(r'<html lang="[^"]+">', f'<html lang="{code}">', text)
     text = re.sub(r'<title>.*?</title>', lambda _: '<title>' + html.escape(copy['seoTitle']) + '</title>', text)
+    social_image = BASE + f'assets/social-preview-{language}.png'
+    social_alt = 'LumaView · ' + copy['socialCardCaption']
     metadata = {'meta-description':copy['seoDescription'], 'og-title':copy['seoTitle'], 'twitter-title':copy['seoTitle'],
                 'og-description':copy['seoSocialDescription'], 'twitter-description':copy['seoSocialDescription'],
-                'og-image-alt':copy['heroImageAlt'], 'twitter-image-alt':copy['heroImageAlt'], 'og-locale':og, 'og-url':url}
+                'og-image':social_image, 'og-image-secure':social_image, 'twitter-image':social_image,
+                'og-image-alt':social_alt, 'twitter-image-alt':social_alt, 'og-locale':og, 'og-url':url}
     for key, value in metadata.items():
         text = re.sub(r'(<meta id="' + key + r'"[^>]*content=")[^"]*', lambda m:m[1]+html.escape(value,quote=True), text)
     text = re.sub(r'(<link id="canonical-url"[^>]*href=")[^"]*', lambda m:m[1]+url, text)
@@ -55,9 +58,9 @@ def generate(source, copy, language, page_path=None):
     text = re.sub(r'(    <link id="canonical-url"[^>]*>)', lambda m: m[0]+'\n'+links, text)
     text = re.sub(r'<meta property="og:locale:alternate"[^>]*>\s*', '', text)
     alternates = '\n    '.join(f'<meta property="og:locale:alternate" content="{data[1]}" />' for key,data in LOCALES.items() if key != language)
-    text = text.replace('    <meta property="og:image"', '    '+alternates+'\n    <meta property="og:image"', 1)
+    text = text.replace('    <meta id="og-image"', '    '+alternates+'\n    <meta id="og-image"', 1)
     schema_match = re.search(r'(<script id="software-schema"[^>]*>)([\s\S]*?)(</script>)', text)
-    schema = json.loads(schema_match[2]);schema.update(url=url, description=copy['seoDescription'], inLanguage=code,
+    schema = json.loads(schema_match[2]);schema.update(url=url, image=social_image, description=copy['seoDescription'], inLanguage=code,
         featureList=[copy[key] for key in ('featureOneBody', 'featureTwoBody', 'featureThreeBody', 'windowsLede')])
     text = text[:schema_match.start()] + schema_match[1]+'\n'+json.dumps(schema,ensure_ascii=False,indent=2)+'\n    '+schema_match[3]+text[schema_match.end():]
     prefix = '../' if page_path else './'
@@ -69,8 +72,11 @@ def generate(source, copy, language, page_path=None):
     text = re.sub(r'(<ul id="language-options"[^>]*>)[\s\S]*?(</ul>)', lambda m:m[1]+'\n'+options+'\n        '+m[2], text)
     text = re.sub(r'<span id="current-language"[^>]*>.*?</span>',
                   lambda _: f'<span id="current-language" lang="{code}">{label}</span>', text)
+    if language != 'en':
+        text = re.sub(r'assets/lumaview-welcome(?=-768\.webp|\.webp)', f'assets/lumaview-welcome-{language}', text)
     if page_path:
         text = re.sub(r'((?:src|href)=")(assets/|styles.css|app.js|manifest.webmanifest)',r'\1../\2',text)
+        text = re.sub(r'(srcset=")([^"]+)', lambda m: m[1] + re.sub(r'(^|,\s*)assets/', r'\1../assets/', m[2]), text)
     discovery = f'    <!-- search-discovery:start -->\n    <link rel="alternate" type="text/markdown" href="{url}index.md" />\n    <link rel="describedby" type="text/plain" href="{BASE}llms.txt" />\n    <!-- search-discovery:end -->\n'
     return text.replace('  </head>', discovery + '  </head>')
 

@@ -12,7 +12,7 @@ Une visionneuse d’images native et légère pour Mac. Ouvrez une image et parc
 
 macOS 12+ · Apple Silicon / Intel · environ 2 Mo par installateur
 
-![LumaView affiche une image dans une fenêtre native avec les commandes de navigation, de zoom et de rotation.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.png?v=20261017-alpha)
+![LumaView affiche une image dans une fenêtre native avec les commandes de navigation, de zoom et de rotation.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
 Comparer plusieurs images
 
@@ -28,7 +28,7 @@ Voir ses images au quotidien
 
 ### Les commandes utiles, toujours à portée de main.
 
-![Écran d’accueil de LumaView avec un bouton pour ouvrir un fichier.](https://ixiehao.github.io/LumaView/assets/lumaview-welcome.png?v=20261017-alpha)
+![Écran d’accueil de LumaView avec un bouton pour ouvrir un fichier ou un dossier.](https://ixiehao.github.io/LumaView/assets/lumaview-welcome-fr.webp)
 
 #### Parcourir un dossier
 

@@ -12,7 +12,7 @@
 
 macOS 12 이상 · Apple Silicon / Intel · 설치 파일 각각 약 2 MB
 
-![탐색, 확대 및 회전 도구가 있는 LumaView 네이티브 윈도우에서 이미지를 보고 있는 모습.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.png?v=20261017-alpha)
+![탐색, 확대 및 회전 도구가 있는 LumaView 네이티브 윈도우에서 이미지를 보고 있는 모습.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
 여러 이미지 함께 보기
 
@@ -28,7 +28,7 @@ macOS 12 이상 · Apple Silicon / Intel · 설치 파일 각각 약 2 MB
 
 ### 자주 쓰는 기능을, 손쉽게 찾으세요.
 
-![파일 열기 버튼이 있는 LumaView 시작 화면.](https://ixiehao.github.io/LumaView/assets/lumaview-welcome.png?v=20261017-alpha)
+![파일 또는 폴더를 여는 버튼이 있는 LumaView 시작 화면.](https://ixiehao.github.io/LumaView/assets/lumaview-welcome-ko.webp)
 
 #### 폴더 탐색
 
