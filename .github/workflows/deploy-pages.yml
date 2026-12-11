@@ -56,8 +56,8 @@ jobs:
   validate:
     name: Website (${{ matrix.browser }}, ${{ matrix.language }})
     needs: plan
-    # Native WebKit avoids recurring Ubuntu multimedia-package download timeouts.
-    runs-on: ${{ matrix.browser == 'webkit' && 'macos-15' || 'ubuntu-24.04' }}
+    # Run native WebKit on the Intel pool to avoid repeated arm64 runner cancellations.
+    runs-on: ${{ matrix.browser == 'webkit' && 'macos-15-intel' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
