@@ -47,5 +47,12 @@ jobs:
             echo "Native ${{ matrix.arch }} verification passed." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Native ${{ matrix.arch }} verification failed. See the QA guide for the local reproduction command." >> "$GITHUB_STEP_SUMMARY"
+            # Emit only fixed status lines and test identifiers from the private log.
+            LC_ALL=C sed -nE \
+              -e '/^\*\* (TEST|BUILD) (SUCCEEDED|FAILED) \*\*$/p' \
+              -e 's/^Test Case .-\[([[:alnum:]_.]+) ([[:alnum:]_]+)\]. failed.*$/Failed test: \1.\2/p' \
+              -e '/^Release executable contains an absolute build path\.$/p' \
+              -e '/^Release bundle is missing (LICENSE|Tabler-Icons-LICENSE\.txt)\.$/p' \
+              "$RUNNER_TEMP/lumaview-verify.log" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
