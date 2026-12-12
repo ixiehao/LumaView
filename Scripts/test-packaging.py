@@ -23,7 +23,13 @@ class PackagingTests(unittest.TestCase):
         shutil.copyfile(source / "build-common.sh", scripts / "build-common.sh")
         self.script = scripts / "create-dmg-layout.sh"
         self.app = self.root / "Example.app"
-        self.app.mkdir()
+        contents = self.app / "Contents"
+        (contents / "MacOS").mkdir(parents=True)
+        (contents / "MacOS/LumaView").write_bytes(b"synthetic executable")
+        resources = contents / "Resources"
+        resources.mkdir()
+        for notice in ("LICENSE", "Tabler-Icons-LICENSE.txt"):
+            (resources / notice).write_text("License fixture")
         self.output = self.root / "output" / "Example.dmg"
         self.output.parent.mkdir()
         self.bin = self.root / "bin"
@@ -35,6 +41,7 @@ class PackagingTests(unittest.TestCase):
         self.env["PACKAGING_PYTHON"] = str(self.bin / "chosen-python")
         self.env["PROBE_MARKER"] = str(self.root / "python-used")
         self.env["FINAL_DMG"] = str(self.output)
+        self.env["FIXTURE_APP"] = str(self.app)
         self.executable(self.bin / "chosen-python", """
 Path(os.environ['PROBE_MARKER']).write_text('chosen')
 sys.exit(0)
@@ -110,9 +117,10 @@ sys.exit(1 if os.environ.get('FAIL_BUILD') else 0)
         self.executable(self.bin / "xcodebuild", """
 import plistlib
 import json
+import shutil
 derived = Path(sys.argv[sys.argv.index('-derivedDataPath') + 1])
 app = derived / 'Build/Products/Release/LumaView.app/Contents'
-app.mkdir(parents=True)
+shutil.copytree(Path(os.environ['FIXTURE_APP']) / 'Contents', app)
 (app / 'Info.plist').write_bytes(plistlib.dumps({'CFBundleShortVersionString': '1.0', 'LSMinimumSystemVersion': '12.0'}))
 Path(os.environ['BUILD_ARGS_FILE']).write_text(json.dumps(sys.argv[1:]))
 """)
@@ -178,6 +186,23 @@ sys.exit(74)  # Stop before any disk-image mounting or publication.
             with self.subTest(binary=binary, declared=declared):
                 result = self.verify_architecture("arm64", "arm64", binary, declared)
                 self.assertNotEqual(result.returncode, 0)
+
+    def test_release_verification_rejects_absolute_build_paths(self):
+        binary = self.app / "Contents/MacOS/LumaView"
+        binary.write_bytes(b"/Users/example/project/objects/LumaView.o")
+        result = self.verify_architecture("arm64", "arm64")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("absolute build path", result.stderr)
+
+    def test_release_verification_rejects_missing_licenses(self):
+        for notice in ("LICENSE", "Tabler-Icons-LICENSE.txt"):
+            with self.subTest(notice=notice):
+                license_path = self.app / "Contents/Resources" / notice
+                license_path.unlink()
+                result = self.verify_architecture("arm64", "arm64")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("missing " + notice, result.stderr)
+                license_path.write_text("License fixture")
 
     def test_unknown_architecture_is_rejected_before_building(self):
         source = Path(__file__).resolve().parent
