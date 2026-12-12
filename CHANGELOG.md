@@ -4,6 +4,23 @@ All notable user-facing changes are recorded here. Version numbers follow
 `MAJOR.MINOR.PATCH`; a release tag must be `vX.Y.Z` and match the app's
 marketing version.
 
+## 1.3.11 — 2026-12-12
+
+### English
+
+- Keep rotation controls accessible in narrow windows.
+- Include license notices in both Mac installers.
+
+### 简体中文
+
+- 修复窄窗口中旋转按钮难以操作的问题。
+- 两种 Mac 安装包均附带许可说明。
+
+### 日本語
+
+- 幅の狭いウインドウでも回転操作を使いやすくしました。
+- 両方の Mac インストーラにライセンス情報を同梱しました。
+
 ## 1.3.10 — 2026-12-10
 
 ### English

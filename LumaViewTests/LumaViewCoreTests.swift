@@ -10,6 +10,56 @@ final class LumaViewCoreTests: XCTestCase {
     private var directory: URL!
 
     @MainActor
+    func testNarrowWindowKeepsRotationAvailableAndValidatesOverflowCommands() async throws {
+        let controller = LumaViewWindowController(documentURL: nil, updateChecker: UpdateChecker())
+        let window = try XCTUnwrap(controller.window)
+        defer { window.close() }
+        XCTAssertFalse(window.isVisible)
+        XCTAssertFalse(NSApp.isActive)
+        let toolbar = try XCTUnwrap(window.toolbar)
+        let left = try XCTUnwrap(toolbar.items.first { $0.itemIdentifier.rawValue.hasSuffix("rotate-left") })
+        let right = try XCTUnwrap(toolbar.items.first { $0.itemIdentifier.rawValue.hasSuffix("rotate-right") })
+        let rightMenu = try XCTUnwrap(right.menuFormRepresentation)
+        let leftMenu = try XCTUnwrap(left.menuFormRepresentation)
+        XCTAssertEqual(right.visibilityPriority, .high)
+        XCTAssertEqual(left.visibilityPriority, .high)
+        XCTAssertFalse(controller.validateToolbarItem(right))
+        XCTAssertFalse(controller.validateMenuItem(rightMenu))
+
+        let file = directory.appendingPathComponent("rotation-portrait.png")
+        try makePNG(at: file, width: 400, height: 1200)
+        controller.adopt(documentURL: file)
+        try await Self.waitForScan(controller.browser)
+        let titlebar = try XCTUnwrap(window.contentView?.superview)
+        window.minSize = NSSize(width: 390, height: 380)
+        window.setContentSize(NSSize(width: 390, height: 540))
+        titlebar.layoutSubtreeIfNeeded()
+        XCTAssertEqual(window.frame.width, 390, accuracy: 1)
+        let visible = try XCTUnwrap(toolbar.visibleItems)
+        XCTAssertTrue(visible.contains { $0 === left }, "Left rotation stays available in the title bar")
+        XCTAssertTrue(visible.contains { $0 === right }, "Right rotation stays available in the title bar")
+        XCTAssertFalse(window.isVisible)
+        XCTAssertTrue(controller.validateToolbarItem(right))
+        XCTAssertTrue(controller.validateMenuItem(rightMenu))
+        XCTAssertTrue(controller.validateMenuItem(leftMenu))
+        XCTAssertTrue(rightMenu.target === controller)
+        XCTAssertTrue(leftMenu.target === controller)
+
+        let rotateRight = try XCTUnwrap(rightMenu.action)
+        let rotateLeft = try XCTUnwrap(leftMenu.action)
+        let initial = controller.browser.quarterTurn
+        for _ in 0..<4 {
+            XCTAssertTrue(NSApp.sendAction(rotateRight, to: rightMenu.target, from: rightMenu))
+        }
+        XCTAssertEqual(controller.browser.quarterTurn, initial)
+        XCTAssertTrue(NSApp.sendAction(rotateLeft, to: leftMenu.target, from: leftMenu))
+        XCTAssertNotEqual(controller.browser.quarterTurn, initial)
+        XCTAssertTrue(NSApp.sendAction(rotateRight, to: rightMenu.target, from: rightMenu))
+        XCTAssertEqual(controller.browser.quarterTurn, initial)
+        XCTAssertFalse(window.isVisible)
+    }
+
+    @MainActor
     func testFirstTrashNoticeCanBeCancelledAndCannotDeleteAChangedSelection() async throws {
         let a = directory.appendingPathComponent("a.png"), b = directory.appendingPathComponent("b.png")
         try Data([0]).write(to: a); try Data([0]).write(to: b)

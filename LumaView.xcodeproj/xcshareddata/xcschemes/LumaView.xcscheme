@@ -12,7 +12,7 @@
          <TestableReference skipped="NO">
             <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A5000000000000000000000B" BuildableName="LumaViewTests.xctest" BlueprintName="LumaViewTests" ReferencedContainer="container:LumaView.xcodeproj"/>
          </TestableReference>
-         <TestableReference skipped="NO">
+         <TestableReference skipped="YES">
             <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A5000000000000000000000C" BuildableName="LumaViewUITests.xctest" BlueprintName="LumaViewUITests" ReferencedContainer="container:LumaView.xcodeproj"/>
          </TestableReference>
       </Testables>

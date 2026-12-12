@@ -23,7 +23,9 @@ From the repository root:
 ./Scripts/validate-project.sh
 ```
 
-This runs core/UI tests in one XCTest session, then builds a release application. `LUMAVIEW_ARCH=arm64` or `x86_64` selects a native architecture gate and a single-architecture Release; the default `universal` still verifies both slices. CI defines separate native Apple Silicon and Intel jobs. `LUMAVIEW_TEST_SCOPE=core` avoids desktop interaction. UI tests require an interactive macOS session. To append the optional command-line decode, navigation and cache stress harness:
+The default gate runs background unit tests and verifies a Release build. The normal Xcode scheme also runs the background suite. The separate `LumaViewInteractive` scheme drives the desktop and is reserved for a dedicated test Mac. GitHub Verify can run it explicitly with `test_scope=all` or `test_scope=fullscreen` on GitHub-hosted runners. CI normally runs native background checks for Apple Silicon and Intel.
+
+To append the optional command-line decode, navigation and cache stress harness:
 
 ```sh
 LUMAVIEW_RUN_STRESS_TEST=1 ./Scripts/validate-project.sh
@@ -31,7 +33,7 @@ LUMAVIEW_RUN_STRESS_TEST=1 ./Scripts/validate-project.sh
 
 For real AppKit window timing, state and memory, run the [manual 5K window check](PERFORMANCE_BASELINE.md#manual-5k-window-check).
 
-Failed GitHub CI runs retain an `LumaView-test-results` artifact for seven days. Open its `.xcresult` in Xcode to inspect assertions, accessibility snapshots and generated-fixture screenshots. To retain a local result bundle, set `LUMAVIEW_TEST_RESULT_PATH` to a new absolute `.xcresult` path outside the temporary build directory; Xcode requires that destination not to exist yet.
+For detailed XCTest diagnostics, repeat the check in a controlled workspace and set `LUMAVIEW_TEST_RESULT_PATH` to a new absolute `.xcresult` path. GitHub CI publishes the architecture and result.
 
 Visible rendering shares in-flight work only for the same source fingerprint, page, and size bucket. A rendering slot and its estimated bitmap allowance remain occupied until the underlying decode exits, even if the last consumer cancels. One speculative display-sized request can start when the queue is idle. The small navigation previews use their own utility queue. A system memory warning evicts rendered entries. Critical pressure also pauses prefetch and evicts navigation previews. Existing canvases retain their current frames, and visible decode results can still be delivered without filling either cache. A normal event re-arms neighbour prefetch.
 

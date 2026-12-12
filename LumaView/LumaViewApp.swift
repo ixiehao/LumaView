@@ -404,11 +404,21 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+#if DEBUG
+    private var isHostedUnitTest: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
+            NSClassFromString("XCTestCase") != nil
+    }
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        if isHostedUnitTest { NSApp.setActivationPolicy(.prohibited) }
+    }
+#endif
+
     func applicationDidFinishLaunching(_ notification: Notification) {
 #if DEBUG
-        // Hosted core tests need AppKit, but no document windows or foreground
-        // activation. UI tests launch a separate app without XCTest injected.
-        if NSClassFromString("XCTestCase") != nil { return }
+        // The unit-test host never opens a welcome window or activates.
+        if isHostedUnitTest { return }
 #endif
         startMonitoringMemoryPressure()
         // UI tests exercise the same AppKit document-window route as Finder without
@@ -907,7 +917,7 @@ private enum LumaViewToolbarIdentifier {
 }
 
 @MainActor
-private final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate {
+final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, NSMenuItemValidation {
     let browser = ImageBrowserStore()
     private(set) var documentURL: URL?
 
@@ -1313,10 +1323,15 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
         item.image = image
         item.target = self
         item.action = action
-        item.visibilityPriority = .standard
+        // A quarter turn can narrow the window. Keep both rotation controls
+        // ahead of other items so the next turn remains available.
+        if identifier == LumaViewToolbarIdentifier.rotateLeft || identifier == LumaViewToolbarIdentifier.rotateRight {
+            item.visibilityPriority = .high
+        }
         let overflowItem = NSMenuItem(title: item.label, action: action, keyEquivalent: "")
         overflowItem.target = self
         overflowItem.image = image
+        overflowItem.representedObject = identifier.rawValue
         item.menuFormRepresentation = overflowItem
         return item
     }
@@ -1348,7 +1363,16 @@ private final class LumaViewWindowController: NSWindowController, NSWindowDelega
     }
 
     func validateToolbarItem(_ item: NSToolbarItem) -> Bool {
-        switch item.itemIdentifier {
+        isToolbarActionAvailable(item.itemIdentifier)
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard let identifier = menuItem.representedObject as? String else { return false }
+        return isToolbarActionAvailable(NSToolbarItem.Identifier(identifier))
+    }
+
+    private func isToolbarActionAvailable(_ identifier: NSToolbarItem.Identifier) -> Bool {
+        switch identifier {
         case LumaViewToolbarIdentifier.previous:
             return browser.hasPrevious || browser.isScanning
         case LumaViewToolbarIdentifier.next:

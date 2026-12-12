@@ -1,11 +1,9 @@
 import SwiftUI
 
-/// The application uses the MIT-licensed Tabler Icons Outline set for every functional
-/// control. Keeping the asset mapping here guarantees a single 24 pt / 2 pt outline
-/// language across the toolbar, canvas, and contextual actions.
+/// Tabler Icons Outline assets for the toolbar and canvas.
 enum LumaIconKind: Equatable {
-    case previous, next, zoomOut, zoomIn, fit, rotateLeft, rotateRight, more, information
-    case folder, image, imagePlus, reveal, print, previousPage, nextPage
+    case previous, next, zoomOut, zoomIn, fit, rotateLeft, rotateRight, information
+    case image, previousPage, nextPage
 
     var tablerAssetName: String {
         switch self {
@@ -15,16 +13,11 @@ enum LumaIconKind: Equatable {
         case .nextPage: return "TablerChevronDown"
         case .zoomOut: return "TablerZoomOut"
         case .zoomIn: return "TablerZoomIn"
-        case .fit: return "TablerMaximize"
+        case .fit: return "TablerFocusCentered"
         case .rotateLeft: return "TablerRotateCounterclockwise"
         case .rotateRight: return "TablerRotateClockwise"
-        case .more: return "TablerDots"
         case .information: return "TablerInfoCircle"
-        case .folder: return "TablerFolder"
         case .image: return "TablerPhoto"
-        case .imagePlus: return "TablerPhotoPlus"
-        case .reveal: return "TablerFolderOpen"
-        case .print: return "TablerPrinter"
         }
     }
 }

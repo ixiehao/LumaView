@@ -112,8 +112,7 @@ not an arbitrary height tolerance or the Dock-excluding `visibleFrame`.
 Verify the rotated image's aspect ratio after exiting.
 
 For a focused native-runner diagnosis, dispatch Verify with `test_scope=fullscreen`.
-Its jobs are explicitly labelled diagnostic; they do not replace the full `all`
-suite that still runs on every pull request and main push.
+The interactive run uses a dedicated hosted runner. Pull requests and main pushes run background tests by default. The offscreen toolbar test covers rotation and overflow-menu command validation at a narrow width.
 
 ## LaunchServices coverage boundary
 

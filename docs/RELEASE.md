@@ -27,8 +27,8 @@ is the default when the variable is omitted. The
 installer has an original LumaView background, clear drag-to-install guidance,
 and only `LumaView.app` plus an `Applications` shortcut. The script writes its
 Finder presentation deterministically (window, icon locations and image alias),
-then validates it after mounting the compressed DMG. It also validates the app
-signature, checksum and architecture. Build-only Python dependencies are held
+then validates it after mounting the compressed DMG. It verifies the app
+signature, checksum, architecture, bundled licenses and absence of absolute build paths. Build-only Python dependencies are held
 in `build/dmg-tools` and are never included in the app. This package will not
 satisfy Gatekeeper on a clean Mac by itself. It can stay internal, or may be
 published only through the transparent preview procedure below.

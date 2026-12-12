@@ -15,12 +15,22 @@ if [[ "$(sysctl -in sysctl.proc_translated 2>/dev/null || true)" == "1" ]]; then
   print -u2 "Use a native shell for validation. Rosetta execution is not native Intel verification."
   exit 64
 fi
-TEST_SELECTION=()
-case "${LUMAVIEW_TEST_SCOPE:-all}" in
-  all) ;;
-  core) TEST_SELECTION=(-only-testing:LumaViewTests) ;;
-  fullscreen) TEST_SELECTION=(-only-testing:LumaViewUITests/LumaViewLaunchTests/testExitingFullScreenRefitsTheImageRotatedWhileFullScreen) ;;
-  *) print -u2 "LUMAVIEW_TEST_SCOPE must be all, core or fullscreen."; exit 64 ;;
+TEST_SCHEME=LumaView
+TEST_SELECTION=(-only-testing:LumaViewTests INFOPLIST_KEY_LSUIElement=YES)
+case "${LUMAVIEW_TEST_SCOPE:-core}" in
+  core) ;;
+  all|fullscreen)
+    if [[ "${GITHUB_ACTIONS:-}" != true || "${RUNNER_ENVIRONMENT:-}" != github-hosted ]]; then
+      print -u2 "Interactive XCTest requires a dedicated GitHub-hosted runner. Use the background core scope on a working Mac."
+      exit 64
+    fi
+    TEST_SCHEME=LumaViewInteractive
+    TEST_SELECTION=()
+    if [[ "$LUMAVIEW_TEST_SCOPE" == fullscreen ]]; then
+      TEST_SELECTION=(-only-testing:LumaViewUITests/LumaViewLaunchTests/testExitingFullScreenRefitsTheImageRotatedWhileFullScreen)
+    fi
+    ;;
+  *) print -u2 "LUMAVIEW_TEST_SCOPE must be core, all, or fullscreen."; exit 64 ;;
 esac
 STAGE_DIR="$(mktemp -d /tmp/lumaview-validation.XXXXXX)"
 DERIVED_DATA="$STAGE_DIR/DerivedData"
@@ -47,13 +57,11 @@ cd "$PROJECT_DIR"
 python3 Scripts/test-packaging.py
 python3 Scripts/build-website.py --check
 
-# Run core and UI tests in one locally signed XCTest session. Splitting macOS UI
-# automation into a second `xcodebuild` process can leave the accessibility service
-# claimed by the first runner, producing a false timeout before UI tests even start.
-# UI coverage uses generated local image fixtures and disables update checks.
+# The default hosted unit tests do not drive the desktop. The interactive
+# scheme is for explicitly requested verification on dedicated CI runners.
 xcodebuild \
   -project LumaView.xcodeproj \
-  -scheme LumaView \
+  -scheme "$TEST_SCHEME" \
   -configuration Debug \
   -derivedDataPath "$DERIVED_DATA" \
   -resultBundlePath "$TEST_RESULT_PATH" \

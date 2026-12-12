@@ -11,17 +11,17 @@ on:
         type: boolean
         default: false
       test_scope:
-        description: Diagnostic test selection (releases require all)
+        description: Background or dedicated hosted UI verification
         type: choice
-        options: [all, core, fullscreen]
-        default: all
+        options: [core, all, fullscreen]
+        default: core
 
 permissions:
   contents: read
 
 jobs:
   validate:
-    name: Validate ${{ matrix.arch }}${{ inputs.test_scope && inputs.test_scope != 'all' && format(' ({0} diagnostic)', inputs.test_scope) || '' }}
+    name: Validate ${{ matrix.arch }}${{ inputs.test_scope && inputs.test_scope != 'core' && format(' ({0} diagnostic)', inputs.test_scope) || '' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -31,7 +31,7 @@ jobs:
             runner: macos-15
           - arch: x86_64
             runner: macos-15-intel
-    # Each architecture runs its full core/UI suite on native hardware, then
+    # Each architecture runs background tests on native hardware, then
     # builds and verifies its own size-optimized Release app.
     runs-on: ${{ matrix.runner }}
     steps:
@@ -39,16 +39,13 @@ jobs:
         uses: actions/checkout@v7
       - name: Validate project
         env:
-          LUMAVIEW_TEST_RESULT_PATH: ${{ runner.temp }}/LumaViewTests.xcresult
           LUMAVIEW_ARCH: ${{ matrix.arch }}
           LUMAVIEW_STRICT_WARNINGS: ${{ inputs.strict_warnings && '1' || '0' }}
-          LUMAVIEW_TEST_SCOPE: ${{ inputs.test_scope || 'all' }}
-        run: ./Scripts/validate-project.sh
-      - name: Keep failed test diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: LumaView-test-results-${{ matrix.arch }}
-          path: ${{ runner.temp }}/LumaViewTests.xcresult
-          retention-days: 7
-          if-no-files-found: warn
+          LUMAVIEW_TEST_SCOPE: ${{ inputs.test_scope || 'core' }}
+        run: |
+          if ./Scripts/validate-project.sh > "$RUNNER_TEMP/lumaview-verify.log" 2>&1; then
+            echo "Native ${{ matrix.arch }} verification passed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Native ${{ matrix.arch }} verification failed. See the QA guide for the local reproduction command." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

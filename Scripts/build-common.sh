@@ -35,13 +35,23 @@ build_release_app() {
     -derivedDataPath "$derived_data" \
     "ARCHS=${(j: :)LUMAVIEW_BUILD_ARCHS}" ONLY_ACTIVE_ARCH=NO \
     SWIFT_OPTIMIZATION_LEVEL=-Osize SWIFT_COMPILATION_MODE=wholemodule \
-    DEAD_CODE_STRIPPING=YES \
+    DEAD_CODE_STRIPPING=YES DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES STRIP_STYLE=debugging \
     "${LUMAVIEW_WARNING_SETTINGS[@]}" "$@" build
 }
 
 verify_app_architecture() {
   local app_path="$1"
   local binary="$app_path/Contents/MacOS/LumaView"
+  if LC_ALL=C /usr/bin/grep -aqE '/Users/[^/[:space:]]+/|/(private/)?var/folders/[^/[:space:]]+/|/(private/)?tmp/(lumaview-|TemporaryItems/)' "$binary"; then
+    print -u2 "Release executable contains an absolute build path."
+    return 1
+  fi
+  for notice in LICENSE Tabler-Icons-LICENSE.txt; do
+    [[ -s "$app_path/Contents/Resources/$notice" ]] || {
+      print -u2 "Release bundle is missing $notice."
+      return 1
+    }
+  done
   local actual
   actual="$(lipo -archs "$binary")" || return 1
   local -a slices
