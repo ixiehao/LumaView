@@ -4,7 +4,7 @@
 
 打开图片或文件夹，用方向键翻图，常用操作顺手就能找到。
 
-**下载 LumaView 1.3.10** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.10/LumaView-1.3.10-Mac-AppleSilicon.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.10/LumaView-1.3.10-Mac-Intel.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](README.ja.md) · [变更记录](CHANGELOG.md)
+**下载 LumaView 1.3.11** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.11/LumaView-1.3.11-Mac-AppleSilicon.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.11/LumaView-1.3.11-Mac-Intel.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](README.ja.md) · [变更记录](CHANGELOG.md)
 
 macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
 
@@ -35,7 +35,7 @@ macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
 
 ## 安装
 
-1. 下载对应的 [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.10/LumaView-1.3.10-Mac-AppleSilicon.dmg)或 [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.10/LumaView-1.3.10-Mac-Intel.dmg) DMG。
+1. 下载对应的 [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.11/LumaView-1.3.11-Mac-AppleSilicon.dmg)或 [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.11/LumaView-1.3.11-Mac-Intel.dmg) DMG。
 2. 打开它，将 **LumaView.app** 拖进“应用程序”。
 3. 从“应用程序”打开 LumaView；也可在访达中右键图片，选择“打开方式” → **LumaView**。
 

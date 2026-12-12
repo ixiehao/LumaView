@@ -8,7 +8,7 @@
 
 轻巧的 Mac 原生看图软件。打开图片，轻松浏览同一文件夹。
 
-[下载 v1.3.10](https://ixiehao.github.io/LumaView/zh/#download) [查看源码](https://github.com/ixiehao/LumaView)
+[下载 v1.3.11](https://ixiehao.github.io/LumaView/zh/#download) [查看源码](https://github.com/ixiehao/LumaView)
 
 macOS 12+ · Apple Silicon / Intel · 每个安装包约 2 MB
 
@@ -48,7 +48,7 @@ macOS 12+ · Apple Silicon / Intel · 每个安装包约 2 MB
 
 苹果菜单 → 关于本机：M 系列芯片选 Apple Silicon，Intel 处理器选 Intel。
 
-[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.10/LumaView-1.3.10-Mac-AppleSilicon.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.10/LumaView-1.3.10-Mac-Intel.dmg)
+[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.11/LumaView-1.3.11-Mac-AppleSilicon.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.11/LumaView-1.3.11-Mac-Intel.dmg)
 
 macOS 12+ · 每个安装包约 2 MB
 
