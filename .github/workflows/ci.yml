@@ -51,6 +51,7 @@ jobs:
             LC_ALL=C sed -nE \
               -e '/^\*\* (TEST|BUILD) (SUCCEEDED|FAILED) \*\*$/p' \
               -e 's/^Test Case .-\[([[:alnum:]_.]+) ([[:alnum:]_]+)\]. failed.*$/Failed test: \1.\2/p' \
+              -e 's/^.*(LumaViewCoreTests\.swift:[0-9]+): error: -\[.*$/Assertion location: \1/p' \
               -e '/^Release executable contains an absolute build path\.$/p' \
               -e '/^Release bundle is missing (LICENSE|Tabler-Icons-LICENSE\.txt)\.$/p' \
               "$RUNNER_TEMP/lumaview-verify.log" | tee -a "$GITHUB_STEP_SUMMARY"
