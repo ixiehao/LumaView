@@ -4,6 +4,20 @@ All notable user-facing changes are recorded here. Version numbers follow
 `MAJOR.MINOR.PATCH`; a release tag must be `vX.Y.Z` and match the app's
 marketing version.
 
+## 1.3.12 — 2026-12-19
+
+### English
+
+- New About window showing the app icon, version and build number, with links to the website, source code, issue tracker and developer, offline copies of the LumaView and Tabler Icons license texts, and a Copy Version button.
+
+### 简体中文
+
+- 全新「关于」窗口：显示应用图标、版本与构建号，提供官网、源码、问题反馈与开发者链接，可离线查看 LumaView 与 Tabler Icons 许可全文，并支持复制版本信息。
+
+### 日本語
+
+- 「LumaView について」ウインドウを刷新しました。アプリアイコン、バージョンとビルド番号を表示し、公式サイト・ソースコード・問題報告・開発者へのリンク、LumaView と Tabler Icons のライセンス全文を同梱してオフラインで確認できます。バージョン情報をコピーすることもできます。
+
 ## 1.3.11 — 2026-12-12
 
 ### English

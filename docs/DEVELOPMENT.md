@@ -53,7 +53,9 @@ Follow [QA](QA.md) for browsing, unsupported files, large images, navigation and
 
 The app supports English (`en`), Simplified Chinese (`zh-Hans`), French (`fr`), Russian (`ru`), Spanish (`es`), Japanese (`ja`) and Korean (`ko`). `AppLanguage.menuOrder` is shared by the native language menu and Settings: Follow System comes first, then the seven languages with English first. The existing automatic preference remains the default; it follows the system language preference order and falls back to English.
 
-Help always retains Check for Updates. When an update is available, View Version opens the release page while keeping document windows open. The automatic notice and the manual update dialog offer View Version as their primary action. The manual dialog and Settings offer Download and Quit as a separate action. About links to the website edition matching the resolved application language.
+Help always retains Check for Updates. When an update is available, View Version opens the release page while keeping document windows open. The automatic notice and the manual update dialog offer View Version as their primary action. The manual dialog and Settings offer Download and Quit as a separate action.
+
+The application menu opens the About window. It uses the running bundle's icon and version metadata and links to the website edition for the current app language. Licenses & Acknowledgments reads the two bundled MIT notices. Update the Tabler version, bundled license and third-party notice together. Background tests check the panel and keyboard actions offscreen with a named pasteboard and a local URL recorder.
 
 Each language needs a real `.lproj/Localizable.strings` resource registered in the Xcode variant group and `knownRegions`. Keep key sets and format placeholders identical, use native language names in the selector, and verify actual toolbar/menu labels in the built app. Core tests also check region matching and repeated menu language changes.
 

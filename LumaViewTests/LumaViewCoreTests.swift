@@ -2087,6 +2087,101 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertFalse(state.3)
     }
 
+    func testAboutVersionAndBundledLicenses() throws {
+        XCTAssertEqual(LumaAboutVersion(version: "1.3.11", build: "28").copyText, "LumaView 1.3.11 (28)")
+        XCTAssertEqual(LumaAboutVersion(version: "1.3.10", build: "1.3.10").copyText, "LumaView 1.3.10")
+        XCTAssertEqual(LumaAboutVersion(version: "1.3.10", build: " ").copyText, "LumaView 1.3.10")
+        XCTAssertEqual(LumaAboutVersion(version: nil, build: "27").copyText, "LumaView 27")
+        XCTAssertNil(LumaAboutVersion(version: nil, build: nil).copyText)
+        XCTAssertEqual(LumaViewProjectLinks.developer.absoluteString, "https://github.com/ixiehao")
+        XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.lumaView.licenseText()).contains("LumaView contributors"))
+        XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.tablerIcons.licenseText()).contains("Paweł Kuna"))
+    }
+
+    @MainActor
+    func testAboutMenuPanelReusesWindowAndFitsSevenLanguagesOffscreen() throws {
+        let delegate = LumaViewAppDelegate()
+        let panel = delegate.aboutPanel(l: L10n(language: .english))
+        defer { panel.close() }
+        for language in AppLanguage.allCases where language != .automatic {
+            let l = L10n(language: language)
+            XCTAssertTrue(delegate.aboutPanel(l: l) === panel)
+            for appearance in [AppAppearance.light, .dark] {
+                panel.applyPreferences(localization: l, appearance: appearance)
+                let view = try XCTUnwrap(panel.contentView)
+                view.layoutSubtreeIfNeeded()
+                XCTAssertEqual(panel.title, l.text("about.menu"))
+                XCTAssertEqual(panel.appearance?.name, appearance.nsAppearance?.name)
+                XCTAssertGreaterThan(view.bounds.width, 0)
+                XCTAssertGreaterThan(view.bounds.height, 0)
+                XCTAssertLessThanOrEqual(view.fittingSize.width, view.bounds.width + 1)
+                XCTAssertLessThanOrEqual(view.fittingSize.height, view.bounds.height + 1)
+                XCTAssertFalse(panel.isVisible)
+                if language == .russian {
+                    let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+                    view.cacheDisplay(in: view.bounds, to: bitmap)
+                    let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+                    let preview = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
+                    preview.name = "About-offscreen-\(appearance.rawValue)"
+                    preview.lifetime = .keepAlways
+                    add(preview)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func testAboutKeyboardCopyAndLinksUseIsolatedDestinations() throws {
+        let clipboard = NSPasteboard.withUniqueName()
+        defer { clipboard.releaseGlobally() }
+        var openedURLs: [URL] = []
+        let actions = LumaAboutActions(pasteboard: clipboard) { openedURLs.append($0) }
+        let window = LumaAboutWindow(localization: L10n(language: .english), appearance: .light, actions: actions)
+        defer { window.close() }
+
+        func press(_ control: LumaAboutControl, code: UInt16 = 36, text: String = "\r") throws {
+            actions.focusedControl = control
+            let event = try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, characters: text,
+                charactersIgnoringModifiers: text, isARepeat: false, keyCode: code
+            ))
+            window.sendEvent(event)
+        }
+
+        let version = LumaAboutVersion(bundle: .main)
+        let versionNumber = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+        let buildNumber = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
+        let expected = "LumaView " + versionNumber + (buildNumber == versionNumber ? "" : " (\(buildNumber))")
+        try press(.copyVersion, code: 49, text: " ")
+        XCTAssertEqual(version.copyText, expected)
+        XCTAssertEqual(clipboard.string(forType: .string), expected)
+
+        for (language, path) in [
+            (AppLanguage.english, ""), (.chinese, "zh/"), (.french, "fr/"),
+            (.russian, "ru/"), (.spanish, "es/"), (.japanese, "ja/"), (.korean, "ko/")
+        ] {
+            window.applyPreferences(localization: L10n(language: language), appearance: .light)
+            try press(.website)
+            XCTAssertEqual(openedURLs.last?.absoluteString, "https://ixiehao.github.io/LumaView/" + path)
+        }
+        try press(.source)
+        try press(.reportIssue)
+        try press(.developer)
+        XCTAssertEqual(openedURLs.suffix(3).map(\.absoluteString), [
+            "https://github.com/ixiehao/LumaView",
+            "https://github.com/ixiehao/LumaView/issues/new/choose",
+            "https://github.com/ixiehao"
+        ])
+        XCTAssertEqual(openedURLs.count, 10)
+        XCTAssertFalse(window.isVisible)
+
+        // Verify the sheet action without presenting a window or a modal sheet.
+        let sheetActions = LumaAboutActions(pasteboard: clipboard) { _ in XCTFail("Unexpected link") }
+        sheetActions.activate(.licenses, language: .english, version: version)
+        XCTAssertTrue(sheetActions.showingLicenses)
+    }
+
     func testEveryUserSelectableLanguageHasAllRequiredTranslations() {
         XCTAssertEqual(AppLanguage.allCases.first, .english)
         for language in AppLanguage.allCases where language != .automatic {

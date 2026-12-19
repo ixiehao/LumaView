@@ -72,6 +72,7 @@ enum UpdateCheckNotice: Equatable {
 /// the project is published; the app validates every returned download link
 /// against this exact repository before making it clickable.
 enum LumaViewProjectLinks {
+    static let developer = URL(string: "https://github.com/ixiehao")!
     static let repositorySlug = "ixiehao/LumaView"
     static let repository = URL(string: "https://github.com/\(repositorySlug)")!
     static let issues = URL(string: "https://github.com/\(repositorySlug)/issues/new/choose")!
