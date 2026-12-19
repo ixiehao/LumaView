@@ -2,6 +2,8 @@ import SwiftUI
 
 /// Tabler Icons Outline assets for the toolbar and canvas.
 enum LumaIconKind: Equatable {
+    static let tablerVersion = "3.57.0"
+
     case previous, next, zoomOut, zoomIn, fit, rotateLeft, rotateRight, information
     case image, previousPage, nextPage
 

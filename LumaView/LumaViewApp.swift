@@ -2,49 +2,6 @@ import AppKit
 import Combine
 import SwiftUI
 
-private enum AboutCredits {
-    static func make(l: L10n, availableUpdate: AvailableUpdate?) -> NSAttributedString {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .center
-        paragraph.paragraphSpacing = 5
-
-        let bodyAttributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 12),
-            .foregroundColor: NSColor.secondaryLabelColor,
-            .paragraphStyle: paragraph
-        ]
-        let linkAttributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 12, weight: .medium),
-            .foregroundColor: NSColor.linkColor,
-            .paragraphStyle: paragraph,
-            .underlineStyle: NSUnderlineStyle.single.rawValue
-        ]
-        let credits = NSMutableAttributedString()
-
-        func appendBody(_ text: String) {
-            credits.append(NSAttributedString(string: text, attributes: bodyAttributes))
-        }
-
-        func appendLink(_ text: String, destination: URL) {
-            var attributes = linkAttributes
-            attributes[.link] = destination
-            credits.append(NSAttributedString(string: text, attributes: attributes))
-        }
-
-        appendBody("\(l.text("about.description"))\n\n")
-        appendBody("\(l.text("about.developer")) · ixiehao\n")
-        appendLink("ixiehao.github.io/LumaView\n", destination: LumaViewProjectLinks.website(for: l.language))
-        appendLink("github.com/\(LumaViewProjectLinks.repositorySlug)\n", destination: LumaViewProjectLinks.repository)
-        appendLink(l.text("about.feedback"), destination: LumaViewProjectLinks.issues)
-        if let availableUpdate {
-            appendBody("\n\n\(l.text("update.about.available", availableUpdate.version))\n")
-            appendLink(l.text("button.downloadUpdate"), destination: availableUpdate.downloadURL)
-        }
-        appendBody("\n\n\(l.text("about.privacy"))\n\(l.text("about.license"))")
-        return credits
-    }
-}
-
 /// SwiftUI updates the app's own CommandMenu labels when `luma.language`
 /// changes. AppKit owns File, Edit, the system View menu, Window and Help, so
 /// their top-level labels must be updated explicitly as well. This keeps the
@@ -369,6 +326,7 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
     private var externalOpenTask: Task<Void, Never>?
     private var welcomeWindowWorkItem: DispatchWorkItem?
     private var preferencesObserver: AnyCancellable?
+    private var aboutWindow: LumaAboutWindow?
     private var memoryPressureSource: DispatchSourceMemoryPressure?
 
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -470,15 +428,15 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    func showAboutPanel(l: L10n, updateChecker: UpdateChecker) {
-        var options: [NSApplication.AboutPanelOptionKey: Any] = [
-            .credits: AboutCredits.make(l: l, availableUpdate: updateChecker.availableUpdate)
-        ]
-        if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
-           version == Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String {
-            options[.version] = ""
-        }
-        NSApplication.shared.orderFrontStandardAboutPanel(options: options)
+    func aboutPanel(l: L10n) -> LumaAboutWindow {
+        let window = aboutWindow ?? LumaAboutWindow(localization: l, appearance: selectedAppearance)
+        aboutWindow = window
+        window.applyPreferences(localization: l, appearance: selectedAppearance)
+        return window
+    }
+
+    func showAboutPanel(l: L10n) {
+        aboutPanel(l: l).makeKeyAndOrderFront(nil)
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
 
@@ -494,6 +452,7 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
     private func userDefaultsDidChange() {
         let localization = selectedLocalization
         localizeSystemMenus(localization)
+        aboutWindow?.applyPreferences(localization: localization, appearance: selectedAppearance)
         LumaViewWindowRegistry.shared.applyWindowPreferences(
             localization: localization,
             appearance: selectedAppearance
@@ -1638,7 +1597,7 @@ struct LumaViewApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button(l.text("about.menu")) {
-                    appDelegate.showAboutPanel(l: l, updateChecker: updateChecker)
+                    appDelegate.showAboutPanel(l: l)
                 }
             }
 
