@@ -75,17 +75,14 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check:website
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npm run test:website -- --project=${{ matrix.browser }}
-      - name: Save layout reports and failure screenshots
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: website-report-${{ matrix.browser }}-${{ matrix.language }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            playwright-report/
-            test-results/report.json
-          retention-days: 7
-          if-no-files-found: ignore
+      - name: Run browser checks
+        run: |
+          if npm run test:website -- --project=${{ matrix.browser }} > "$RUNNER_TEMP/lumaview-website.log" 2>&1; then
+            echo "${{ matrix.browser }} / ${{ matrix.language }} passed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "${{ matrix.browser }} / ${{ matrix.language }} failed. See the website guide for the local reproduction command." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
   deploy:
     needs: validate
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

@@ -55,7 +55,7 @@ The checks cover phone portrait/landscape, tablet and desktop sizes, both sides 
 
 The test server uses the public URL prefix and starts/stops with Playwright. Set `SITE_TEST_PORT` if port 4173 is occupied. External requests are blocked for deterministic layout checks; upstream download availability still needs separate verification. Mobile browser emulation does not replace real-device review.
 
-Download `website-report-*` from the workflow run's **Artifacts**; each browser/language report is retained for 7 days. The HTML report includes failure screenshots, traces and geometry attachments; `test-results/report.json` provides counts. Run `npx playwright show-report <downloaded-playwright-report-directory>` to inspect a downloaded report. Test dependencies and reports are excluded from the published site. Local shared maintenance documents stay outside this repository.
+GitHub Actions publishes the browser, language and result for each job. Run the matching local command above for the full HTML report, screenshots, traces and geometry. Keep these files in a controlled workspace.
 
 ## SEO and AI reading files
 
