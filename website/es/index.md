@@ -64,9 +64,11 @@ Antes de actualizar, sal de LumaView con ⌘Q y luego sustituye la app. Cerrar u
 
 Abre el DMG descargado, arrastra  **LumaView.app**  a  **Aplicaciones**  y abre la app desde esa carpeta.
 
-#### Si macOS no puede verificar al desarrollador
+#### Si macOS bloquea la primera apertura
 
-Comprueba que el instalador procede de GitHub Releases de LumaView. Intenta abrir la app una vez y después ve a los ajustes de seguridad:
+LumaView usa firma ad-hoc y se distribuye sin notarización de Apple.
+
+El mensaje varía según la versión de macOS: puede indicar que no se puede verificar al desarrollador o que Apple no puede comprobar si hay software malicioso. Si confías en la copia descargada de GitHub Releases de LumaView o facilitada por el desarrollador para pruebas, intenta abrir LumaView desde Aplicaciones una vez, cierra el aviso y ve a los ajustes de seguridad:
 
 macOS 12 Monterey
 
@@ -76,6 +78,12 @@ macOS 13 o posterior
 
 Ajustes del Sistema → Privacidad y seguridad → Seguridad
 
-Busca el mensaje de LumaView y pulsa  **Abrir igualmente** . Confirma tu identidad y selecciona  **Abrir** . Si no aparece el botón, vuelve a intentar abrir la app primero.
+Busca el mensaje de LumaView y pulsa  **Abrir igualmente** . Si se solicita, autentifícate y elige  **Abrir** . Las próximas veces suelen funcionar con doble clic. Si el botón no aparece, vuelve a intentar abrir LumaView primero.
 
-Si macOS indica que la app está dañada o dañará el ordenador, descárgala de nuevo desde la página de versiones o informa del problema.
+Un aviso de app dañada o de software malicioso es distinto: detente y vuelve a descargar una copia desde GitHub Releases de LumaView o informa del problema en lugar de omitir la seguridad.
+
+[Instrucciones de Apple para abrir una app](https://support.apple.com/es-es/102445)
+
+#### Buscar actualizaciones
+
+Elige  **Ayuda → Buscar actualizaciones…**  para comprobar manualmente. Si hay una versión nueva,  **Ver versión**  abre la página de la versión y mantiene abiertas tus ventanas. Sal con  **⌘Q**  antes de sustituir la app o elige  **Descargar y salir**  en el diálogo de actualización.

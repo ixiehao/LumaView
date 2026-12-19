@@ -64,9 +64,11 @@ Avant une mise à jour, quittez LumaView avec ⌘Q, puis remplacez l’app. Ferm
 
 Ouvrez le DMG téléchargé, glissez  **LumaView.app**  dans  **Applications** , puis ouvrez l’app depuis ce dossier.
 
-#### Si macOS ne peut pas vérifier le développeur
+#### Si macOS bloque le premier lancement
 
-Vérifiez que le fichier vient de la page GitHub Releases de LumaView. Essayez d’ouvrir l’app une fois, puis accédez aux réglages de sécurité :
+LumaView utilise une signature ad hoc et est distribué sans notarisation Apple.
+
+Le message varie selon la version de macOS : il peut indiquer que le développeur ne peut pas être vérifié ou qu’Apple ne peut pas vérifier l’absence de logiciel malveillant. Si vous faites confiance à la copie téléchargée depuis les GitHub Releases de LumaView ou fournie par le développeur pour des tests, essayez d’ouvrir LumaView depuis Applications une fois, fermez l’alerte, puis ouvrez les réglages de sécurité ci-dessous :
 
 macOS 12 Monterey
 
@@ -76,6 +78,12 @@ macOS 13 ou version ultérieure
 
 Réglages Système → Confidentialité et sécurité → Sécurité
 
-Repérez le message concernant LumaView et cliquez sur  **Ouvrir quand même** . Authentifiez-vous, puis choisissez  **Ouvrir** . Si le bouton n’apparaît pas, essayez de lancer l’app à nouveau.
+Repérez le message concernant LumaView et cliquez sur  **Ouvrir quand même** . Authentifiez-vous si demandé, puis choisissez  **Ouvrir** . Les lancements suivants fonctionnent généralement par double-clic. Si le bouton n’apparaît pas, essayez d’abord de relancer LumaView.
 
-Si macOS indique que l’app est endommagée ou qu’elle endommagera votre ordinateur, téléchargez-la à nouveau depuis la page des versions ou signalez le problème.
+Une alerte d’app endommagée ou de logiciel malveillant est différente : arrêtez-vous et téléchargez à nouveau depuis les GitHub Releases de LumaView ou signalez le problème au lieu de passer outre.
+
+[Instructions d’Apple pour ouvrir une app](https://support.apple.com/fr-fr/102445)
+
+#### Rechercher les mises à jour
+
+Choisissez  **Aide → Rechercher les mises à jour…**  pour vérifier manuellement. Lorsqu’une nouvelle version est disponible,  **Voir la version**  ouvre la page de version tout en gardant vos fenêtres ouvertes. Quittez avec  **⌘Q**  avant de remplacer l’app, ou choisissez  **Télécharger et quitter**  dans la boîte de dialogue de mise à jour.

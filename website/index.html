@@ -220,14 +220,18 @@
       </div>
       <p data-i18n="installUpgrade">Upgrading? Quit LumaView with ⌘Q before replacing the app. Closing a window does not quit the app.</p>
       <p data-i18n="installStep">Open the downloaded DMG, drag <strong>LumaView.app</strong> into <strong>Applications</strong>, then open it from Applications.</p>
-      <h3 data-i18n="installSecurityTitle">If macOS cannot verify the developer</h3>
-      <p data-i18n="installSecurityIntro">Make sure the installer came from LumaView’s GitHub Releases. Try opening the app once, then go to security settings:</p>
+      <h3 data-i18n="installSecurityTitle">If macOS blocks the first launch</h3>
+      <p data-i18n="installSigning">LumaView uses ad-hoc signing and is distributed without Apple notarization.</p>
+      <p data-i18n="installSecurityIntro">Messages vary by macOS version: the developer cannot be verified, or Apple cannot check the app for malicious software. If you trust the copy from LumaView’s GitHub Releases or supplied by the developer for testing, try opening LumaView from Applications once and dismiss the alert, then go to security settings:</p>
       <dl class="security-paths">
         <div><dt>macOS 12 Monterey</dt><dd data-i18n="installMonterey">System Preferences → Security & Privacy → General</dd></div>
         <div><dt data-i18n="installNewerLabel">macOS 13 or later</dt><dd data-i18n="installNewer">System Settings → Privacy & Security → Security</dd></div>
       </dl>
-      <p data-i18n="installConfirm">Find the LumaView message and click <strong>Open Anyway</strong>. Authenticate, then choose <strong>Open</strong>. If the button is missing, try launching the app again first.</p>
-      <p class="install-caution" data-i18n="installCaution">If macOS says the app is damaged or will damage your computer, download it again from Releases or report the issue.</p>
+      <p data-i18n="installConfirm">Find the message about LumaView and click <strong>Open Anyway</strong>. Authenticate if prompted, then choose <strong>Open</strong>. Later launches usually work by double-clicking. If the button is missing, try opening LumaView again first.</p>
+      <p class="install-caution" data-i18n="installCaution">A damaged-app or malware warning is different: stop and download a fresh copy from LumaView’s GitHub Releases or report the issue instead of overriding it.</p>
+      <p class="install-apple-guide" data-i18n="installAppleGuide"><a href="https://support.apple.com/en-us/102445">Apple’s instructions for opening an app</a></p>
+      <h3 data-i18n="installUpdateTitle">Check for updates</h3>
+      <p data-i18n="installUpdate">Choose <strong>Help → Check for Updates…</strong> to check manually. When a new version is available, <strong>View Version</strong> opens the release page and keeps your windows open. Quit with <strong>⌘Q</strong> before replacing the app, or choose <strong>Go to Download and Quit</strong> from the update dialog.</p>
     </dialog>
     <script src="app.js?v=e388327f9983"></script>
   </body>

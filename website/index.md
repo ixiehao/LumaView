@@ -64,9 +64,11 @@ Upgrading? Quit LumaView with ⌘Q before replacing the app. Closing a window do
 
 Open the downloaded DMG, drag  **LumaView.app**  into  **Applications** , then open it from Applications.
 
-#### If macOS cannot verify the developer
+#### If macOS blocks the first launch
 
-Make sure the installer came from LumaView’s GitHub Releases. Try opening the app once, then go to security settings:
+LumaView uses ad-hoc signing and is distributed without Apple notarization.
+
+Messages vary by macOS version: the developer cannot be verified, or Apple cannot check the app for malicious software. If you trust the copy from LumaView’s GitHub Releases or supplied by the developer for testing, try opening LumaView from Applications once and dismiss the alert, then go to security settings:
 
 macOS 12 Monterey
 
@@ -76,6 +78,12 @@ macOS 13 or later
 
 System Settings → Privacy & Security → Security
 
-Find the LumaView message and click  **Open Anyway** . Authenticate, then choose  **Open** . If the button is missing, try launching the app again first.
+Find the message about LumaView and click  **Open Anyway** . Authenticate if prompted, then choose  **Open** . Later launches usually work by double-clicking. If the button is missing, try opening LumaView again first.
 
-If macOS says the app is damaged or will damage your computer, download it again from Releases or report the issue.
+A damaged-app or malware warning is different: stop and download a fresh copy from LumaView’s GitHub Releases or report the issue instead of overriding it.
+
+[Apple’s instructions for opening an app](https://support.apple.com/en-us/102445)
+
+#### Check for updates
+
+Choose  **Help → Check for Updates…**  to check manually. When a new version is available,  **View Version**  opens the release page and keeps your windows open. Quit with  **⌘Q**  before replacing the app, or choose  **Go to Download and Quit**  from the update dialog.
