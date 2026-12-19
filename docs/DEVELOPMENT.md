@@ -33,7 +33,7 @@ LUMAVIEW_RUN_STRESS_TEST=1 ./Scripts/validate-project.sh
 
 For real AppKit window timing, state and memory, run the [manual 5K window check](PERFORMANCE_BASELINE.md#manual-5k-window-check).
 
-For detailed XCTest diagnostics, repeat the check in a controlled workspace and set `LUMAVIEW_TEST_RESULT_PATH` to a new absolute `.xcresult` path. GitHub CI publishes the architecture and result.
+GitHub CI publishes the architecture and result for each job. For assertions, accessibility snapshots or screenshot evidence, rerun validation in a controlled workspace and set `LUMAVIEW_TEST_RESULT_PATH` to a local destination.
 
 Visible rendering shares in-flight work only for the same source fingerprint, page, and size bucket. A rendering slot and its estimated bitmap allowance remain occupied until the underlying decode exits, even if the last consumer cancels. One speculative display-sized request can start when the queue is idle. The small navigation previews use their own utility queue. A system memory warning evicts rendered entries. Critical pressure also pauses prefetch and evicts navigation previews. Existing canvases retain their current frames, and visible decode results can still be delivered without filling either cache. A normal event re-arms neighbour prefetch.
 
@@ -55,7 +55,7 @@ The app supports English (`en`), Simplified Chinese (`zh-Hans`), French (`fr`), 
 
 Help always retains Check for Updates. When an update is available, View Version opens the release page while keeping document windows open. The automatic notice and the manual update dialog offer View Version as their primary action. The manual dialog and Settings offer Download and Quit as a separate action.
 
-The application menu opens the About window. It uses the running bundle's icon and version metadata and links to the website edition for the current app language. Licenses & Acknowledgments reads the two bundled MIT notices. Update the Tabler version, bundled license and third-party notice together. Background tests check the panel and keyboard actions offscreen with a named pasteboard and a local URL recorder.
+The application menu opens the About window. It uses the running bundle's icon and version metadata and links to the website edition for the current app language. Licenses & Acknowledgments reads the root project license and the Tabler Icons license copied into the app bundle. When updating Tabler Icons, update the version in About, the bundled license and the third-party notice together.
 
 Each language needs a real `.lproj/Localizable.strings` resource registered in the Xcode variant group and `knownRegions`. Keep key sets and format placeholders identical, use native language names in the selector, and verify actual toolbar/menu labels in the built app. Core tests also check region matching and repeated menu language changes.
 
