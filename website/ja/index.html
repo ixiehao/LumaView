@@ -220,14 +220,18 @@
       </div>
       <p data-i18n="installUpgrade">更新時は ⌘Q で LumaView を終了してから、アプリを置き換えてください。ウインドウを閉じるだけでは終了しません。</p>
       <p data-i18n="installStep">ダウンロードした DMG を開き、<strong>LumaView.app</strong> を<strong>アプリケーション</strong>にドラッグして、そこから起動します。</p>
-      <h3 data-i18n="installSecurityTitle">「開発元を検証できない」と表示された場合</h3>
-      <p data-i18n="installSecurityIntro">LumaView の GitHub リリースページから入手したことを確認してください。一度起動を試した後、セキュリティ設定を開きます。</p>
+      <h3 data-i18n="installSecurityTitle">初回起動がブロックされる場合</h3>
+      <p data-i18n="installSigning">LumaView は ad-hoc 署名で配布しており、Apple の公証は受けていません。</p>
+      <p data-i18n="installSecurityIntro">表示される警告は macOS のバージョンによって異なります。「開発元を検証できない」または「Apple でマルウェアが含まれていないか確認できない」と表示されることがあります。LumaView の GitHub Releases または開発者が提供したテスト版から入手したことを確認したうえで、「アプリケーション」から LumaView を一度開いて警告を閉じ、次のセキュリティ設定を開いてください。</p>
       <dl class="security-paths">
         <div><dt>macOS 12 Monterey</dt><dd data-i18n="installMonterey">システム環境設定 → セキュリティとプライバシー → 一般</dd></div>
         <div><dt data-i18n="installNewerLabel">macOS 13 以降</dt><dd data-i18n="installNewer">システム設定 → プライバシーとセキュリティ → セキュリティ</dd></div>
       </dl>
-      <p data-i18n="installConfirm">LumaView のメッセージで<strong>このまま開く</strong>をクリックし、認証後に<strong>開く</strong>を選びます。ボタンが見当たらない場合は、もう一度起動を試してください。</p>
-      <p class="install-caution" data-i18n="installCaution">「壊れている」または「コンピュータに損害を与える」と表示される場合は、リリースページから再ダウンロードするか、問題を報告してください。</p>
+      <p data-i18n="installConfirm">LumaView に関するメッセージの<strong>「このまま開く」</strong>をクリックします。求められた場合は Touch ID やパスワードで認証し、<strong>「開く」</strong>を選択します。次回からは通常、ダブルクリックで起動できます。ボタンが見当たらない場合は、もう一度 LumaView を開いてから設定を確認してください。</p>
+      <p class="install-caution" data-i18n="installCaution">アプリの破損やコンピュータへの損害を知らせる警告は別のものです。その場合は開かず、セキュリティ設定を上書きせずに、LumaView の GitHub Releases から再ダウンロードするか問題をご報告ください。</p>
+      <p class="install-apple-guide" data-i18n="installAppleGuide"><a href="https://support.apple.com/ja-jp/102445">Apple のアプリを開くための案内</a></p>
+      <h3 data-i18n="installUpdateTitle">アップデートを確認</h3>
+      <p data-i18n="installUpdate">手動で確認するには<strong>「ヘルプ → アップデートを確認…」</strong>を選びます。新しいバージョンが見つかると、<strong>「新バージョンを表示」</strong>でリリースページを開き、現在のウインドウはそのまま残ります。アプリを置き換える前に <strong>⌘Q</strong> で終了するか、アップデートのダイアログで<strong>「ダウンロードへ進んで終了」</strong>を選んでください。</p>
     </dialog>
     <script src="../app.js?v=e388327f9983"></script>
   </body>

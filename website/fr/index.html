@@ -220,14 +220,18 @@
       </div>
       <p data-i18n="installUpgrade">Avant une mise à jour, quittez LumaView avec ⌘Q, puis remplacez l’app. Fermer une fenêtre ne quitte pas l’app.</p>
       <p data-i18n="installStep">Ouvrez le DMG téléchargé, glissez <strong>LumaView.app</strong> dans <strong>Applications</strong>, puis ouvrez l’app depuis ce dossier.</p>
-      <h3 data-i18n="installSecurityTitle">Si macOS ne peut pas vérifier le développeur</h3>
-      <p data-i18n="installSecurityIntro">Vérifiez que le fichier vient de la page GitHub Releases de LumaView. Essayez d’ouvrir l’app une fois, puis accédez aux réglages de sécurité :</p>
+      <h3 data-i18n="installSecurityTitle">Si macOS bloque le premier lancement</h3>
+      <p data-i18n="installSigning">LumaView utilise une signature ad hoc et est distribué sans notarisation Apple.</p>
+      <p data-i18n="installSecurityIntro">Le message varie selon la version de macOS : il peut indiquer que le développeur ne peut pas être vérifié ou qu’Apple ne peut pas vérifier l’absence de logiciel malveillant. Si vous faites confiance à la copie téléchargée depuis les GitHub Releases de LumaView ou fournie par le développeur pour des tests, essayez d’ouvrir LumaView depuis Applications une fois, fermez l’alerte, puis ouvrez les réglages de sécurité ci-dessous :</p>
       <dl class="security-paths">
         <div><dt>macOS 12 Monterey</dt><dd data-i18n="installMonterey">Préférences Système → Sécurité et confidentialité → Général</dd></div>
         <div><dt data-i18n="installNewerLabel">macOS 13 ou version ultérieure</dt><dd data-i18n="installNewer">Réglages Système → Confidentialité et sécurité → Sécurité</dd></div>
       </dl>
-      <p data-i18n="installConfirm">Repérez le message concernant LumaView et cliquez sur <strong>Ouvrir quand même</strong>. Authentifiez-vous, puis choisissez <strong>Ouvrir</strong>. Si le bouton n’apparaît pas, essayez de lancer l’app à nouveau.</p>
-      <p class="install-caution" data-i18n="installCaution">Si macOS indique que l’app est endommagée ou qu’elle endommagera votre ordinateur, téléchargez-la à nouveau depuis la page des versions ou signalez le problème.</p>
+      <p data-i18n="installConfirm">Repérez le message concernant LumaView et cliquez sur <strong>Ouvrir quand même</strong>. Authentifiez-vous si demandé, puis choisissez <strong>Ouvrir</strong>. Les lancements suivants fonctionnent généralement par double-clic. Si le bouton n’apparaît pas, essayez d’abord de relancer LumaView.</p>
+      <p class="install-caution" data-i18n="installCaution">Une alerte d’app endommagée ou de logiciel malveillant est différente : arrêtez-vous et téléchargez à nouveau depuis les GitHub Releases de LumaView ou signalez le problème au lieu de passer outre.</p>
+      <p class="install-apple-guide" data-i18n="installAppleGuide"><a href="https://support.apple.com/fr-fr/102445">Instructions d’Apple pour ouvrir une app</a></p>
+      <h3 data-i18n="installUpdateTitle">Rechercher les mises à jour</h3>
+      <p data-i18n="installUpdate">Choisissez <strong>Aide → Rechercher les mises à jour…</strong> pour vérifier manuellement. Lorsqu’une nouvelle version est disponible, <strong>Voir la version</strong> ouvre la page de version tout en gardant vos fenêtres ouvertes. Quittez avec <strong>⌘Q</strong> avant de remplacer l’app, ou choisissez <strong>Télécharger et quitter</strong> dans la boîte de dialogue de mise à jour.</p>
     </dialog>
     <script src="../app.js?v=e388327f9983"></script>
   </body>

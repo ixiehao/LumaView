@@ -220,14 +220,18 @@
       </div>
       <p data-i18n="installUpgrade">升级前，请按 ⌘Q 退出 LumaView，再覆盖安装。仅关闭窗口不会退出应用。</p>
       <p data-i18n="installStep">打开下载的 DMG，将 <strong>LumaView.app</strong> 拖入<strong>应用程序</strong>，然后从应用程序中打开。</p>
-      <h3 data-i18n="installSecurityTitle">如果提示“无法验证开发者”</h3>
-      <p data-i18n="installSecurityIntro">确认安装包来自 LumaView 的 GitHub 发布页，尝试打开一次后，进入系统安全设置：</p>
+      <h3 data-i18n="installSecurityTitle">首次打开被系统拦截时</h3>
+      <p data-i18n="installSigning">LumaView 采用 ad-hoc 签名，未经 Apple 公证。</p>
+      <p data-i18n="installSecurityIntro">不同 macOS 版本的提示可能不同：可能提示“无法验证开发者”，也可能提示“Apple 无法检查其是否包含恶意软件”。确认安装包来自 LumaView 的 GitHub 发布页或开发者提供的测试包后，可先从“应用程序”打开 LumaView 一次并关闭提示框，再进入系统安全设置：</p>
       <dl class="security-paths">
         <div><dt>macOS 12 Monterey</dt><dd data-i18n="installMonterey">系统偏好设置 → 安全性与隐私 → 通用</dd></div>
         <div><dt data-i18n="installNewerLabel">macOS 13 及以上</dt><dd data-i18n="installNewer">系统设置 → 隐私与安全性 → 安全性</dd></div>
       </dl>
-      <p data-i18n="installConfirm">找到 LumaView 的提示，点按<strong>仍要打开</strong>，验证后选择<strong>打开</strong>。未看到按钮时，先再尝试启动一次。</p>
-      <p class="install-caution" data-i18n="installCaution">若提示“已损坏”或“会损坏你的电脑”，请重新从发布页下载或反馈问题。</p>
+      <p data-i18n="installConfirm">找到 LumaView 的提示，点按<strong>“仍要打开”</strong>。根据系统提示验证身份，再选择<strong>“打开”</strong>。以后通常可以直接双击启动。如果没有看到按钮，先再次尝试打开 LumaView 再返回查看。</p>
+      <p class="install-caution" data-i18n="installCaution">若提示“已损坏”或“会损坏你的电脑”，属于另一种警告：请停止打开，不要绕过安全设置，重新从 LumaView 的 GitHub 发布页下载或反馈问题。</p>
+      <p class="install-apple-guide" data-i18n="installAppleGuide"><a href="https://support.apple.com/zh-cn/102445">Apple 的 App 打开说明</a></p>
+      <h3 data-i18n="installUpdateTitle">检查更新</h3>
+      <p data-i18n="installUpdate">选择<strong>“帮助 → 检查更新…”</strong>可手动检查。发现新版本后，<strong>“查看新版本”</strong>会打开发布页并保留现有窗口。覆盖安装前请按 <strong>⌘Q</strong> 退出，也可在更新对话框中选择<strong>“前往下载并退出”</strong>。</p>
     </dialog>
     <script src="../app.js?v=e388327f9983"></script>
   </body>
