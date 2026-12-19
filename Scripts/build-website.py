@@ -67,7 +67,7 @@ def generate(source, copy, language, page_path=None):
     options = '\n'.join(
         f'          <li><a href="{prefix + data[2]}" data-language="{key}" lang="{data[0]}" hreflang="{data[0]}"' +
         (' aria-current="page"' if key == language else '') + f'><span>{data[3]}</span>' +
-        '<svg aria-hidden="true"><use href="assets/tabler-icons.svg?v=20261026-language-menu#check"></use></svg></a></li>'
+        '<svg aria-hidden="true"><use href="assets/tabler-icons.svg?v=3.57.0#check"></use></svg></a></li>'
         for key, data in LOCALES.items())
     text = re.sub(r'(<ul id="language-options"[^>]*>)[\s\S]*?(</ul>)', lambda m:m[1]+'\n'+options+'\n        '+m[2], text)
     text = re.sub(r'<span id="current-language"[^>]*>.*?</span>',
