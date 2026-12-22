@@ -495,8 +495,11 @@ final class ImageBrowserStore: ObservableObject {
     @Published private(set) var files: [ImageFile] = []
     @Published private(set) var selectedIndex: Int?
     @Published private(set) var originalPixelSize: CGSize?
+    /// Identifies a completed size read, including files without usable dimensions.
+    @Published private(set) var sizeReadGeneration: Int?
     /// Reopening an edited file is a new selection even when its URL is unchanged.
     @Published private(set) var selectionGeneration = 0
+    private(set) var isSequentialSelection = false
     @Published private(set) var pdfPageIndex = 0
     @Published private(set) var pdfPageCount = 0
     @Published var zoom: CGFloat = 1
@@ -896,12 +899,12 @@ final class ImageBrowserStore: ObservableObject {
         return !isCancelled()
     }
 
-    func select(index: Int) {
+    func select(index: Int, sequential: Bool = false) {
         guard files.indices.contains(index) else { return }
         selectedIndex = index
         pdfPageIndex = isPDF ? pdfReadingHistory.pageIndex(for: files[index].url) : 0
         pdfPageCount = 0
-        loadSelectedPage()
+        loadSelectedPage(sequential: sequential)
         prefetchNavigationNeighbours(around: index)
     }
 
@@ -917,11 +920,11 @@ final class ImageBrowserStore: ObservableObject {
         if let url = selectedURL {
             pdfReadingHistory.remember(pageIndex: index, for: url)
         }
-        loadSelectedPage(preserveViewport: true)
+        loadSelectedPage(preserveViewport: true, sequential: true)
         scheduleDisplayPrefetch()
     }
 
-    private func loadSelectedPage(preserveViewport: Bool = false) {
+    private func loadSelectedPage(preserveViewport: Bool = false, sequential: Bool) {
         guard let url = selectedURL else { return }
         trashOperationValidity?.invalidate()
         // A print decode belongs to the selected document. Switching images must not
@@ -934,6 +937,7 @@ final class ImageBrowserStore: ObservableObject {
         status = nil
         imageLoadFailed = false
         previewFailure = nil
+        isSequentialSelection = sequential
         selectionGeneration += 1
         let generation = selectionGeneration
         let pageIndex = pdfPageIndex
@@ -944,11 +948,6 @@ final class ImageBrowserStore: ObservableObject {
         pixelSizeTask?.cancel()
         metadataOperation?.cancel()
         pixelSizeTask = Task { [weak self] in
-            do {
-                try await Task.sleep(nanoseconds: 45_000_000)
-            } catch {
-                return
-            }
             guard !Task.isCancelled, let self else { return }
             let operation = BlockOperation()
             operation.qualityOfService = .userInitiated
@@ -975,6 +974,7 @@ final class ImageBrowserStore: ObservableObject {
                         return
                     }
                     self.originalPixelSize = metadata?.pixelSize
+                    self.sizeReadGeneration = generation
                 }
             }
             self.metadataOperation = operation
@@ -1305,7 +1305,7 @@ final class ImageBrowserStore: ObservableObject {
         refreshFolderIndexIfNeeded()
         if let selectedIndex, files.indices.contains(selectedIndex + offset) {
             navigationIntent = .file(offset)
-            select(index: selectedIndex + offset)
+            select(index: selectedIndex + offset, sequential: true)
         } else if isScanning {
             navigationIntent = .file(offset)
             // `files` temporarily contains just the current file while the
@@ -1330,7 +1330,7 @@ final class ImageBrowserStore: ObservableObject {
         }
         pendingNavigationRuns.removeAll()
         guard destination != selectedIndex else { return }
-        select(index: destination)
+        select(index: destination, sequential: true)
     }
 
     /// Prepares a print-quality, but bounded, representation off the main actor.

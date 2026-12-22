@@ -1388,6 +1388,189 @@ final class LumaViewCoreTests: XCTestCase {
     }
 
     @MainActor
+    func testCanvasKeepsPixelsUntilTheLatestNavigationFrameArrives() async throws {
+        let first = directory.appendingPathComponent("01.png")
+        let second = directory.appendingPathComponent("02.png")
+        let third = directory.appendingPathComponent("03.png")
+        let broken = directory.appendingPathComponent("04.png")
+        try makePNG(at: first, width: 360, height: 240, color: .red)
+        try makePNG(at: second, width: 240, height: 360, color: .blue)
+        try makePNG(at: third, width: 360, height: 240, color: .green)
+        try Data("not an image".utf8).write(to: broken)
+
+        let browser = ImageBrowserStore()
+        let host = NSHostingView(rootView: ZStack {
+            Color.white
+            ImageCanvasView(browser: browser, l: L10n(language: .english))
+        })
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 360),
+                              styleMask: [], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        let renders = ImageDecodeQueue.renders
+        let previews = ImageDecodeQueue.navigationPrefetches
+        previews.isSuspended = true
+        defer {
+            browser.suspendCanvasRendering()
+            browser.cancelPendingWork()
+            renders.isSuspended = false
+            previews.isSuspended = false
+            window.close()
+        }
+
+        func sample() throws -> NSColor {
+            host.layoutSubtreeIfNeeded()
+            let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            return try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2,
+                                               y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB))
+        }
+        func isRed(_ color: NSColor) -> Bool {
+            color.redComponent > 0.65 && color.greenComponent < 0.35 && color.blueComponent < 0.35
+        }
+        func isGreen(_ color: NSColor) -> Bool {
+            color.greenComponent > color.redComponent + 0.22 && color.greenComponent > color.blueComponent + 0.22
+        }
+        func isBlue(_ color: NSColor) -> Bool {
+            color.blueComponent > 0.65 && color.redComponent < 0.35 && color.greenComponent < 0.35
+        }
+        func waitForFrame(where matches: (NSColor) -> Bool) async throws {
+            for _ in 0..<80 {
+                if matches(try sample()) { return }
+                try await Task.sleep(nanoseconds: 12_000_000)
+            }
+            XCTFail("Timed out waiting for the expected canvas pixels")
+        }
+
+        browser.open(file: first)
+        try await Self.waitForScan(browser)
+        try await waitForFrame(where: isRed)
+        renders.isSuspended = true
+        for navigate in [browser.next, browser.next, browser.previous, browser.next] {
+            navigate()
+            for _ in 0..<4 {
+                try await Task.sleep(nanoseconds: 12_000_000)
+                XCTAssertTrue(isRed(try sample()), "A pending selection must leave the last frame visible")
+            }
+        }
+        XCTAssertEqual(browser.selectedURL, third.resolvingSymlinksInPath())
+        XCTAssertFalse(browser.canMoveToTrash)
+        renders.isSuspended = false
+        try await waitForFrame { color in
+            guard isRed(color) || isGreen(color) else {
+                XCTFail("Only the held and latest frames may be painted. Sampled \(color)")
+                return true
+            }
+            return isGreen(color)
+        }
+
+        // A direct open ends the browsing transition. Do not carry unrelated
+        // pixels over while the explicitly opened file is still decoding.
+        renders.isSuspended = true
+        browser.open(file: second)
+        try await Task.sleep(nanoseconds: 40_000_000)
+        XCTAssertFalse(isGreen(try sample()))
+        renders.isSuspended = false
+        try await waitForFrame(where: isBlue)
+        try await Self.waitForScan(browser)
+        browser.next()
+        try await waitForFrame(where: isGreen)
+        browser.next()
+        for _ in 0..<80 {
+            if browser.imageLoadFailed { break }
+            try await Task.sleep(nanoseconds: 12_000_000)
+        }
+        XCTAssertTrue(browser.imageLoadFailed)
+        XCTAssertFalse(isGreen(try sample()), "The failure state must replace the held frame")
+        XCTAssertFalse(window.isVisible)
+        XCTAssertFalse(NSApp.isActive)
+    }
+
+    @MainActor
+    func testDocumentWindowFitsOnTheFirstNewCanvasFrame() async throws {
+        try XCTSkipIf(NSScreen.main == nil, "Native fitting requires a display environment")
+        let landscape = directory.appendingPathComponent("01.png")
+        let portrait = directory.appendingPathComponent("02.png")
+        try makePNG(at: landscape, width: 900, height: 540, color: .red)
+        try makePNG(at: portrait, width: 540, height: 900, color: .blue)
+        let controller = LumaViewWindowController(documentURL: nil, updateChecker: UpdateChecker())
+        let window = try XCTUnwrap(controller.window)
+        let view = try XCTUnwrap(window.contentView)
+        let metadata = ImageDecodeQueue.metadata
+        let renders = ImageDecodeQueue.renders
+        let previews = ImageDecodeQueue.navigationPrefetches
+        previews.isSuspended = true
+        defer {
+            window.close()
+            metadata.isSuspended = false
+            renders.isSuspended = false
+            previews.isSuspended = false
+        }
+
+        func center() throws -> NSColor {
+            view.layoutSubtreeIfNeeded()
+            let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: bitmap)
+            return try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2,
+                                                y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB))
+        }
+        func isRed(_ color: NSColor) -> Bool {
+            color.redComponent > color.blueComponent + 0.35 && color.redComponent > color.greenComponent + 0.35
+        }
+        func isBlue(_ color: NSColor) -> Bool {
+            color.blueComponent > color.redComponent + 0.35 && color.blueComponent > color.greenComponent + 0.35
+        }
+        func waitForPixels(_ matches: (NSColor) -> Bool) async throws {
+            for _ in 0..<90 {
+                if matches(try center()) { return }
+                try await Task.sleep(nanoseconds: 12_000_000)
+            }
+            XCTFail("Timed out waiting for the requested image")
+        }
+
+        controller.browser.open(file: landscape)
+        try await Self.waitForScan(controller.browser)
+        try await waitForPixels(isRed)
+        let wide = window.frame.size
+        XCTAssertGreaterThan(wide.width, wide.height)
+        var resizedTo: [CGSize] = []
+        let observer = NotificationCenter.default.publisher(for: NSWindow.didResizeNotification, object: window)
+            .sink { _ in resizedTo.append(window.frame.size) }
+        defer { observer.cancel() }
+
+        metadata.isSuspended = true
+        controller.browser.next()
+        for _ in 0..<8 {
+            try await Task.sleep(nanoseconds: 14_000_000)
+            XCTAssertTrue(isRed(try center()))
+            XCTAssertEqual(window.frame.size, wide)
+        }
+        metadata.isSuspended = false
+        try await waitForPixels(isBlue)
+        let tall = window.frame.size
+        XCTAssertLessThan(tall.width, tall.height, "The first visible portrait must use its final window size")
+        try await Task.sleep(nanoseconds: 240_000_000)
+        XCTAssertEqual(resizedTo, [tall], "A selection must resize at most once, with its first frame")
+
+        ImageMemoryCache.shared.clearAll()
+        renders.isSuspended = true
+        controller.browser.previous()
+        for _ in 0..<8 {
+            try await Task.sleep(nanoseconds: 14_000_000)
+            XCTAssertTrue(isBlue(try center()))
+            XCTAssertEqual(window.frame.size, tall)
+        }
+        XCTAssertEqual(controller.browser.sizeReadGeneration, controller.browser.selectionGeneration)
+        renders.isSuspended = false
+        try await waitForPixels(isRed)
+        XCTAssertEqual(window.frame.size, wide)
+        try await Task.sleep(nanoseconds: 240_000_000)
+        XCTAssertEqual(resizedTo, [tall, wide])
+        XCTAssertFalse(window.isVisible)
+        XCTAssertFalse(NSApp.isActive)
+    }
+
+    @MainActor
     func testPDFStatusFadesWithoutCoveringPageAndCanBePinned() async throws {
         try XCTSkipIf(NSWorkspace.shared.isVoiceOverEnabled, "VoiceOver intentionally keeps controls visible")
         let url = directory.appendingPathComponent("hud.pdf")
@@ -3128,7 +3311,7 @@ final class LumaViewCoreTests: XCTestCase {
         withUnsafeBytes(of: value.littleEndian) { Data($0) }
     }
 
-    private func makePNG(at url: URL, width: Int, height: Int) throws {
+    private func makePNG(at url: URL, width: Int, height: Int, color: NSColor = .systemPink) throws {
         let bitmap = try XCTUnwrap(NSBitmapImageRep(
             bitmapDataPlanes: nil,
             pixelsWide: width,
@@ -3143,7 +3326,7 @@ final class LumaViewCoreTests: XCTestCase {
         ))
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-        NSColor.systemPink.setFill()
+        color.setFill()
         NSBezierPath(rect: NSRect(x: 0, y: 0, width: width, height: height)).fill()
         NSGraphicsContext.restoreGraphicsState()
         try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).write(to: url)

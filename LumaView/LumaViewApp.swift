@@ -883,18 +883,16 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
     private var browserChangeObserver: AnyCancellable?
     private var informationSelectionObserver: AnyCancellable?
     private var informationGenerationObserver: AnyCancellable?
-    private var pixelSizeObserver: AnyCancellable?
     private var quarterTurnObserver: AnyCancellable?
     private var informationPopover: NSPopover?
     private var informationPopoverDocumentURL: URL?
     private var informationOperation: Operation?
     private var informationRequestedURL: URL?
-    /// The current document whose image-led frame has been applied.  This is
-    /// intentionally per selection, not per window: browsing from a landscape
-    /// to a portrait must reshape the same window before the new canvas draws.
+    /// The selection whose image-led window size was last applied.
     private var sizedDocumentURL: URL?
     private var sizedDocumentOrientation: Bool?
     private var sizedDocumentPixelSize: CGSize?
+    private var presentedSelectionGeneration: Int?
     private var isFullScreenTransitionInProgress = false
     private let authoredMinimumContentSize = NSSize(width: 560, height: 380)
 
@@ -920,16 +918,17 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         window.minSize = window.frameRect(
             forContentRect: NSRect(origin: .zero, size: authoredMinimumContentSize)
         ).size
+        super.init(window: window)
         window.contentViewController = NSHostingController(
             rootView: ContentView(
                 browser: browser,
                 updateChecker: updateChecker,
                 windowAccessibilityIdentifier: documentURL?.lastPathComponent,
-                showPDFPagePicker: { [weak window] l in window?.showPDFPagePicker(l) }
+                showPDFPagePicker: { [weak window] l in window?.showPDFPagePicker(l) },
+                fitPresentedSelection: { [weak self] request in self?.fitPresentedSelection(request) }
             )
         )
 
-        super.init(window: window)
         window.delegate = self
         window.toolbar = makeToolbar()
         addBrandTitlebarAccessory(to: window)
@@ -966,26 +965,12 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         // A PDF page change or same-path reopen must also dismiss stale information.
         informationGenerationObserver = browser.$selectionGeneration.dropFirst()
             .sink { [weak self] _ in self?.dismissInformationPopover() }
-        pixelSizeObserver = browser.$originalPixelSize
-            .compactMap { $0 }
-            .sink { [weak self] size in
-                guard let self, let selectedURL = self.browser.selectedURL else { return }
-                let generation = self.browser.selectionGeneration
-                // Published emits before storing the new size. Resizing the
-                // NSWindow synchronously can force SwiftUI to render that old
-                // value (and leave the zoom readout empty) during a page change.
-                DispatchQueue.main.async { [weak self] in
-                    guard let self, self.browser.selectedURL == selectedURL,
-                          self.browser.selectionGeneration == generation,
-                          self.browser.originalPixelSize == size else { return }
-                    self.applyDocumentSize(for: size, documentURL: selectedURL, quarterTurn: self.browser.quarterTurn)
-                }
-            }
         quarterTurnObserver = browser.$quarterTurn
             .removeDuplicates()
             .dropFirst()
             .sink { [weak self] quarterTurn in
                 guard let self,
+                      self.presentedSelectionGeneration == self.browser.selectionGeneration,
                       let pixelSize = self.browser.originalPixelSize,
                       let selectedURL = self.browser.selectedURL else { return }
                 self.applyDocumentSize(for: pixelSize, documentURL: selectedURL, quarterTurn: quarterTurn)
@@ -1169,6 +1154,7 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.window, window.isVisible,
                   !self.isFullScreenTransitionInProgress, !window.styleMask.contains(.fullScreen),
+                  self.presentedSelectionGeneration == self.browser.selectionGeneration,
                   let pixelSize = self.browser.originalPixelSize,
                   let selectedURL = self.browser.selectedURL else { return }
             self.sizedDocumentURL = nil
@@ -1452,10 +1438,22 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
             height: max(1, fittingSize.height)
         )
     }
+    private func fitPresentedSelection(_ request: ImageRenderRequest) {
+        guard request.selectionGeneration == browser.selectionGeneration,
+              request.selectionGeneration != presentedSelectionGeneration,
+              request.url == browser.selectedURL, let url = request.url else { return }
+        presentedSelectionGeneration = request.selectionGeneration
+        guard let size = browser.originalPixelSize else { return }
+        // Let AppKit repaint with the new SwiftUI frame instead of explicitly
+        // displaying the resized window while it still has the outgoing pixels.
+        applyDocumentSize(for: size, documentURL: url, quarterTurn: browser.quarterTurn, display: false)
+    }
+
     private func applyDocumentSize(
         for imagePixelSize: CGSize,
         documentURL: URL,
-        quarterTurn: QuarterTurn
+        quarterTurn: QuarterTurn,
+        display: Bool = true
     ) {
         // Use the rotated image to choose the initial frame. The canvas fits
         // the image again when the user resizes the window on either axis.
@@ -1490,7 +1488,7 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
             width: min(authoredMinimumContentSize.width, contentSize.width),
             height: min(authoredMinimumContentSize.height, contentSize.height)
         )
-        window.minSize = window.frameRect(
+        let minimumFrameSize = window.frameRect(
             forContentRect: NSRect(origin: .zero, size: minimumContentSize)
         ).size
 
@@ -1506,7 +1504,14 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         sizedDocumentURL = documentURL
         sizedDocumentOrientation = orientation
         sizedDocumentPixelSize = imagePixelSize
-        window.setFrame(frame, display: true, animate: false)
+
+        // Relax the old minimum before shrinking. Apply a stricter minimum
+        // after fitting so it cannot resize the outgoing window on its own.
+        let previousMinimum = window.minSize
+        window.minSize = CGSize(width: min(previousMinimum.width, minimumFrameSize.width),
+                                height: min(previousMinimum.height, minimumFrameSize.height))
+        if frame != window.frame { window.setFrame(frame, display: display, animate: false) }
+        window.minSize = minimumFrameSize
     }
 
     private static var currentLocalization: L10n {
