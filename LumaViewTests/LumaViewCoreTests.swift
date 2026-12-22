@@ -1483,7 +1483,8 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertTrue(browser.imageLoadFailed)
         XCTAssertFalse(isGreen(try sample()), "The failure state must replace the held frame")
         XCTAssertFalse(window.isVisible)
-        XCTAssertFalse(NSApp.isActive)
+        // XCTest owns the host app's activation state. The test window must stay out of focus.
+        XCTAssertFalse(window.isKeyWindow)
     }
 
     @MainActor
@@ -1567,7 +1568,7 @@ final class LumaViewCoreTests: XCTestCase {
         try await Task.sleep(nanoseconds: 240_000_000)
         XCTAssertEqual(resizedTo, [tall, wide])
         XCTAssertFalse(window.isVisible)
-        XCTAssertFalse(NSApp.isActive)
+        XCTAssertFalse(window.isKeyWindow)
     }
 
     @MainActor
