@@ -4,6 +4,20 @@ All notable user-facing changes are recorded here. Version numbers follow
 `MAJOR.MINOR.PATCH`; a release tag must be `vX.Y.Z` and match the app's
 marketing version.
 
+## 1.3.13 — 2026-12-22
+
+### English
+
+- Browsing photos is smoother. The next image and window size update together, fixing white flashes and a second resize.
+
+### 简体中文
+
+- 连续切图更顺滑。新图与窗口尺寸同步更新，修复闪白和二次跳动。
+
+### 日本語
+
+- 画像をすばやく切り替える際の白いちらつきと、ウインドウサイズの二段階の変化を修正しました。
+
 ## 1.3.12 — 2026-12-19
 
 ### English

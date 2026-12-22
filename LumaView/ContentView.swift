@@ -12,6 +12,7 @@ struct ContentView: View {
     /// while their selected image and native window title change.
     let windowAccessibilityIdentifier: String?
     let showPDFPagePicker: (L10n) -> Void
+    var fitPresentedSelection: ((ImageRenderRequest) -> Void)?
     @AppStorage("luma.language") private var languageRaw = AppLanguage.automatic.rawValue
     @AppStorage("luma.appearance") private var appearanceRaw = AppAppearance.system.rawValue
     @State private var isDropTarget = false
@@ -30,7 +31,8 @@ struct ContentView: View {
     private var viewer: some View {
         ZStack(alignment: .top) {
             Color(nsColor: .windowBackgroundColor).ignoresSafeArea()
-            ImageCanvasView(browser: browser, l: l, showPDFPagePicker: showPDFPagePicker)
+            ImageCanvasView(browser: browser, l: l, showPDFPagePicker: showPDFPagePicker,
+                            fitPresentedSelection: fitPresentedSelection)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             // An available-update notice is transient chrome. Overlay it so it
             // never changes the canvas height that the document window locks
