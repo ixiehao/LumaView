@@ -1,5 +1,7 @@
 # LumaView
 
+<p align="center"><img src="docs/promotion/lumaview-overview-en.webp" width="790" alt="LumaView — Browse images in multiple windows, inspect EXIF data and read PDFs."></p>
+
 **A lightweight native image viewer for macOS.**
 
 Open an image or folder and browse with the arrow keys. Everyday controls stay
