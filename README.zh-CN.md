@@ -1,5 +1,7 @@
 # LumaView
 
+<p align="center"><img src="docs/promotion/lumaview-overview-zh.webp" width="790" alt="LumaView — 轻松看图 打开文件夹即浏览 浏览图片、查看 EXIF，也能阅读 PDF。"></p>
+
 **一款轻巧、便捷的 Mac 原生看图软件。**
 
 打开图片或文件夹，用方向键翻图，常用操作顺手就能找到。

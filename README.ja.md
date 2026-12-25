@@ -1,5 +1,7 @@
 # LumaView
 
+<p align="center"><img src="docs/promotion/lumaview-overview-ja.webp" width="790" alt="LumaView — 写真を閲覧。 フォルダを開くだけ。 画像の閲覧、EXIF の確認、PDF の表示。"></p>
+
 **軽量で使いやすい、Mac ネイティブ画像ビューア。**
 
 画像やフォルダを開いて、矢印キーで画像を閲覧。よく使う操作もすぐ手元に。
