@@ -226,7 +226,7 @@ h2 {
 .download-actions p { margin: 0; color: #5b6d88; font-size: 12px; font-weight: 600; text-align: center; }
 
 .footer { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; min-height: 110px; padding-block: 26px; border-top: 1px solid var(--line-strong); }
-.footer .star-ask { flex: 1 0 100%; margin: 0; }
+.footer .star-ask { flex: 1 0 100%; order: -1; margin: 0; }
 .footer .star-ask a { display: inline-flex; gap: 7px; align-items: flex-start; color: var(--blue-deep); font-size: 13px; font-weight: 650; }
 .footer .star-ask a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .footer .star-ask svg { width: 14px; height: 14px; flex: none; margin-top: .13em; fill: currentColor; }
