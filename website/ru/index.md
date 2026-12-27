@@ -52,7 +52,9 @@ JPEG, PNG, HEIC, HEIF, анимация GIF и WebP, TIFF, BMP, ICO, ICNS, JPEG 
 
 macOS 12+ · Около 2 МБ на версию
 
-[LumaView](https://ixiehao.github.io/LumaView/ru/#top)
+[Если LumaView вам полезен, поставьте звезду на GitHub — так о нём узнает больше людей.](https://github.com/ixiehao/LumaView)
+
+ [LumaView](https://ixiehao.github.io/LumaView/ru/#top)
 
 Локальный просмотрщик с нативным интерфейсом · ixiehao
 

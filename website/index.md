@@ -52,7 +52,9 @@ Apple menu → About This Mac: choose Apple Silicon for an M-series chip, or Int
 
 macOS 12+ · About 2 MB each
 
-[LumaView](https://ixiehao.github.io/LumaView/#top)
+[If LumaView is useful to you, give it a star on GitHub — it helps more people find it.](https://github.com/ixiehao/LumaView)
+
+ [LumaView](https://ixiehao.github.io/LumaView/#top)
 
 A local native image viewer · by ixiehao
 

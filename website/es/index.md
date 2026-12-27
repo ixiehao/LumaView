@@ -52,7 +52,9 @@ Menú Apple → Acerca de este Mac: elige Apple Silicon si tiene un chip de la s
 
 macOS 12+ · Unos 2 MB por versión
 
-[LumaView](https://ixiehao.github.io/LumaView/es/#top)
+[Si LumaView te resulta útil, dale una estrella en GitHub: ayuda a que más gente lo descubra.](https://github.com/ixiehao/LumaView)
+
+ [LumaView](https://ixiehao.github.io/LumaView/es/#top)
 
 Visor de imágenes local y nativo · por ixiehao
 

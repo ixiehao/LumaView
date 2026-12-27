@@ -52,7 +52,9 @@ Menu Apple → À propos de ce Mac : choisissez Apple Silicon pour une puce M, o
 
 macOS 12+ · Environ 2 Mo par version
 
-[LumaView](https://ixiehao.github.io/LumaView/fr/#top)
+[Si LumaView vous est utile, ajoutez-lui une étoile sur GitHub : cela aide d’autres personnes à le découvrir.](https://github.com/ixiehao/LumaView)
+
+ [LumaView](https://ixiehao.github.io/LumaView/fr/#top)
 
 Visionneuse d’images native et locale · par ixiehao
 

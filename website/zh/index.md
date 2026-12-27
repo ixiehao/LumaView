@@ -52,7 +52,9 @@ macOS 12+ · Apple Silicon / Intel · 每个安装包约 2 MB
 
 macOS 12+ · 每个安装包约 2 MB
 
-[LumaView](https://ixiehao.github.io/LumaView/zh/#top)
+[如果 LumaView 对你有用，欢迎在 GitHub 上点一颗 star，让更多人发现它。](https://github.com/ixiehao/LumaView)
+
+ [LumaView](https://ixiehao.github.io/LumaView/zh/#top)
 
 本地原生图片浏览器 · 由 ixiehao 制作
 

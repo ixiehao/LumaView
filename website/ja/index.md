@@ -52,7 +52,9 @@ Apple メニュー →「この Mac について」で確認できます。M シ
 
 macOS 12 以降 · 各インストーラ約 2 MB
 
-[LumaView](https://ixiehao.github.io/LumaView/ja/#top)
+[LumaView が役に立ったら、GitHub でスターを付けていただけると嬉しいです。](https://github.com/ixiehao/LumaView)
+
+ [LumaView](https://ixiehao.github.io/LumaView/ja/#top)
 
 ローカルネイティブ画像ビューア · ixiehao 制作
 

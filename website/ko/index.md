@@ -52,7 +52,9 @@ Apple 메뉴 → 이 Mac에 관하여에서 확인하세요. M 시리즈 칩이�
 
 macOS 12 이상 · 설치 파일 각각 약 2 MB
 
-[LumaView](https://ixiehao.github.io/LumaView/ko/#top)
+[LumaView가 유용하다면 GitHub에서 스타를 눌러 주세요.](https://github.com/ixiehao/LumaView)
+
+ [LumaView](https://ixiehao.github.io/LumaView/ko/#top)
 
 로컬 네이티브 이미지 뷰어 · 제작 ixiehao
 
