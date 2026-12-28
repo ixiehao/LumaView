@@ -46,17 +46,23 @@ struct GitHubRelease: Decodable {
         case draft, prerelease
     }
 
+    func stableVersion(expectedRepositoryPath: String) -> ReleaseVersion? {
+        guard !draft,
+              !prerelease,
+              let releaseVersion = ReleaseVersion(tag: tagName),
+              htmlURL.scheme == "https",
+              htmlURL.host == "github.com",
+              htmlURL.port == nil, htmlURL.user == nil, htmlURL.password == nil,
+              htmlURL.path.hasPrefix("/\(expectedRepositoryPath)/releases/") else { return nil }
+        return releaseVersion
+    }
+
     func update(
         newerThan installedVersion: ReleaseVersion,
         expectedRepositoryPath: String
     ) -> AvailableUpdate? {
-        guard !draft,
-              !prerelease,
-              let releaseVersion = ReleaseVersion(tag: tagName),
-              installedVersion < releaseVersion,
-              htmlURL.scheme == "https",
-              htmlURL.host == "github.com",
-              htmlURL.path.hasPrefix("/\(expectedRepositoryPath)/releases/") else { return nil }
+        guard let releaseVersion = stableVersion(expectedRepositoryPath: expectedRepositoryPath),
+              installedVersion < releaseVersion else { return nil }
         return AvailableUpdate(version: tagName, downloadURL: htmlURL)
     }
 }
@@ -179,7 +185,8 @@ final class UpdateChecker: ObservableObject {
         do {
             let (data, response) = try await session.data(for: request)
             if let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode),
-               let release = try? JSONDecoder().decode(GitHubRelease.self, from: data) {
+               let release = try? JSONDecoder().decode(GitHubRelease.self, from: data),
+               release.stableVersion(expectedRepositoryPath: expectedRepositoryPath) != nil {
                 availableUpdate = release.update(newerThan: currentVersion, expectedRepositoryPath: expectedRepositoryPath)
                 outcome = availableUpdate == nil ? .upToDate : .available
                 return

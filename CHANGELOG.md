@@ -4,6 +4,35 @@ All notable user-facing changes are recorded here. Version numbers follow
 `MAJOR.MINOR.PATCH`; a release tag must be `vX.Y.Z` and match the app's
 marketing version.
 
+## Unreleased
+
+### English
+
+- Fixed oversized Image Information popovers and clipped translations, especially on Intel Macs. Long metadata can now be scrolled on small screens.
+- Position Image Information below the toolbar instead of covering the information button.
+- Restore Command-Q and route viewer keyboard shortcuts through the owning AppKit window, including Command-= for zooming in.
+- Keep Image Information open while a folder finishes indexing, and show bundled preview dimensions for Sketch documents.
+- Handle invalid update responses without incorrectly reporting that the app is up to date.
+- Reject files with a PDF extension but no PDF header before opening them in Core Graphics, preventing a potential crash.
+
+### 简体中文
+
+- 修复 Intel Mac 等环境下图片信息浮窗尺寸异常和多语言文字被遮挡的问题。小屏幕上可滚动查看较长的图片信息。
+- 调整图片信息浮窗的位置，从工具栏下方弹出，避免遮挡信息按钮。
+- 修复 ⌘Q 无法退出，并统一看图快捷键的原生窗口路由；⌘= 也可用于放大。
+- 修复目录索引完成时图片信息可能被误关闭的问题，并显示 Sketch 文档内嵌预览的尺寸。
+- 修复异常更新响应被误判为当前版本已是最新版的问题。
+- 打开 PDF 前检查文件头，避免非 PDF 内容被错误识别后触发系统解码崩溃。
+
+### 日本語
+
+- Intel Mac などで画像情報ポップオーバーが大きくなりすぎたり、翻訳された文字が隠れたりする問題を修正しました。小さな画面でも長い画像情報をスクロールできます。
+- 画像情報ポップオーバーをツールバーの下に表示し、情報ボタンを覆わないように修正しました。
+- ⌘Q で終了できるように修正し、画像操作のショートカットを AppKit ウインドウ経由に統一しました。⌘= でも拡大できます。
+- フォルダの索引作成中も画像情報を維持し、Sketch 書類の内蔵プレビューのサイズを表示するように修正しました。
+- 更新情報が不正な場合に最新版と誤って表示する問題を修正しました。
+- PDF の拡張子を持つファイルのヘッダーを確認し、PDF 以外の内容によるシステムのデコード時のクラッシュを防ぎます。
+
 ## 2.0.0 — 2026-12-28
 
 ### English

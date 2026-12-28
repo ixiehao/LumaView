@@ -176,6 +176,58 @@ final class LumaViewLaunchTests: XCTestCase {
     }
 
     @MainActor
+    func testCommandQQuitsWithDocumentSettingsAndNoWindows() throws {
+        let file = fixtureDirectory.appendingPathComponent("03-toolbar.png")
+        var app = launchApp(opening: file)
+        app.typeKey("q", modifierFlags: .command)
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 5))
+
+        app = launchApp(opening: file)
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(app.descendants(matching: .any)["settings.language"].waitForExistence(timeout: 5))
+        app.typeKey("q", modifierFlags: .command)
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 5))
+
+        app = launchApp(opening: file)
+        let document = app.windows[file.lastPathComponent]
+        XCTAssertTrue(document.waitForExistence(timeout: 5))
+        app.typeKey("w", modifierFlags: .command)
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: document)
+        XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 5), .completed)
+        app.typeKey("q", modifierFlags: .command)
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 5))
+    }
+
+    @MainActor
+    func testZoomKeyboardShortcutsAndFit() throws {
+        let file = fixtureDirectory.appendingPathComponent("03-toolbar.png")
+        let app = launchApp(opening: file)
+        app.typeKey("i", modifierFlags: [.control, .command])
+        let status = app.descendants(matching: .any)["image.status"]
+        let zoomReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            status.exists && (status.value as? String)?.hasSuffix("%") == true
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [zoomReady], timeout: 5), .completed)
+        let fit = try XCTUnwrap(Int((status.value as? String ?? "").dropLast()))
+
+        func expectZoom(_ comparison: @escaping (Int) -> Bool) {
+            let changed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                guard let percent = Int((status.value as? String ?? "").dropLast()) else { return false }
+                return comparison(percent)
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
+        }
+        app.typeKey("=", modifierFlags: .command)
+        expectZoom { $0 > fit }
+        app.typeKey("-", modifierFlags: .command)
+        expectZoom { abs($0 - fit) <= 1 }
+        app.typeKey("+", modifierFlags: .command)
+        expectZoom { $0 > fit }
+        app.typeKey("0", modifierFlags: .command)
+        expectZoom { abs($0 - fit) <= 1 }
+    }
+
+    @MainActor
     func testOpenPanelCanStartBrowsingASelectedFolder() throws {
         let folder = fixtureDirectory.appendingPathComponent("Image Collection", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -509,18 +561,36 @@ final class LumaViewLaunchTests: XCTestCase {
 
     @MainActor
     func testImageInformationToolbarPresentsMetadataInspector() throws {
+        try assertInformationPopoverAppearsBelowToolbar(legacyInformationAnchor: false)
+    }
+
+    @MainActor
+    func testImageInformationToolbarPresentsMetadataInspectorWithLegacyAnchor() throws {
+        try assertInformationPopoverAppearsBelowToolbar(legacyInformationAnchor: true)
+    }
+
+    @MainActor
+    private func assertInformationPopoverAppearsBelowToolbar(legacyInformationAnchor: Bool) throws {
         let file = fixtureDirectory.appendingPathComponent("90-exif-current.png")
-        let app = launchApp(opening: file)
+        let app = launchApp(opening: file, legacyInformationAnchor: legacyInformationAnchor)
         XCTAssertTrue(canvas(in: app, named: file.lastPathComponent).waitForExistence(timeout: 5))
 
         let information = app.buttons["Image information"]
         XCTAssertTrue(information.waitForExistence(timeout: 5))
         XCTAssertTrue(information.isEnabled)
+        let buttonFrame = information.frame
         app.activate()
         information.click()
 
         XCTAssertTrue(app.descendants(matching: .any)["image.informationInspector"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Image Information"].waitForExistence(timeout: 5))
+        let inspector = app.popovers.firstMatch
+        XCTAssertTrue(inspector.waitForExistence(timeout: 5))
+        let placedBelow = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            !inspector.frame.isEmpty && inspector.frame.minY >= buttonFrame.maxY - 2
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [placedBelow], timeout: 5), .completed,
+                       "The information popover must appear below its toolbar button")
     }
 
     @MainActor

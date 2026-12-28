@@ -60,15 +60,20 @@ The DMG is only the installer. Removing it never removes LumaView or your images
 
 | Action | Shortcut |
 | --- | --- |
+| Quit LumaView | `⌘ Q` |
+| Close current window | `⌘ W` |
+| Settings | `⌘ ,` |
 | Open file or folder | `⌘ O` |
 | Open files in new windows | `⌘ ⇧ O` |
-| Previous / next PDF page | `↑` / `↓` |
+| Previous / next PDF page | `↑` / `↓` or `Page Up` / `Page Down` |
 | Show image information | `⌘ I` |
 | Keep file information visible | `⌃ ⌘ I` |
+| Toggle full screen | `⌃ ⌘ F` |
 | Previous / next image | `←` / `→` |
-| Zoom in / out | `⌘ +` / `⌘ -` |
+| Zoom in / out | `⌘ +` (or `⌘ =`) / `⌘ -` |
 | Fit image | `⌘ 0` |
 | Rotate left / right | `⌘ [` / `⌘ ]` |
+| Reveal in Finder | `⌘ ⇧ R` |
 | Print current image | `⌘ P` |
 | Move current file to Trash | `Delete` (confirmation on first use) |
 
