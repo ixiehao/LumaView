@@ -4,7 +4,7 @@ All notable user-facing changes are recorded here. Version numbers follow
 `MAJOR.MINOR.PATCH`; a release tag must be `vX.Y.Z` and match the app's
 marketing version.
 
-## Unreleased
+## 2.0.1 — 2026-12-29
 
 ### English
 
