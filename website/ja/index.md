@@ -8,7 +8,7 @@
 
 軽やかに使える Mac ネイティブの画像ビューア。画像を開いて、フォルダ内を手軽に閲覧。
 
-[v1.3.13 を入手](https://ixiehao.github.io/LumaView/ja/#download) [ソースを見る](https://github.com/ixiehao/LumaView)
+[v2.0.0 を入手](https://ixiehao.github.io/LumaView/ja/#download) [ソースを見る](https://github.com/ixiehao/LumaView)
 
 macOS 12 以降 · Apple Silicon / Intel · インストーラ各約 2 MB
 
@@ -48,7 +48,7 @@ JPEG、PNG、HEIC、HEIF、GIF・アニメーション WebP、TIFF、BMP、ICO�
 
 Apple メニュー →「この Mac について」で確認できます。M シリーズのチップなら Apple Silicon、Intel プロセッサなら Intel を選んでください。
 
-[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg)
+[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-AppleSilicon-Notarized.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
 
 macOS 12 以降 · 各インストーラ約 2 MB
 
@@ -66,23 +66,13 @@ macOS 12 以降 · 各インストーラ約 2 MB
 
 ダウンロードした DMG を開き、 **LumaView.app**  を **アプリケーション** にドラッグして、そこから起動します。
 
-#### 初回起動がブロックされる場合
+#### 署名と初回起動
 
-LumaView は ad-hoc 署名で配布しており、Apple の公証は受けていません。
+LumaView 2.0.0 以降の公式インストーラは Developer ID で署名し、Apple の公証を受けています。
 
-表示される警告は macOS のバージョンによって異なります。「開発元を検証できない」または「Apple でマルウェアが含まれていないか確認できない」と表示されることがあります。LumaView の GitHub Releases または開発者が提供したテスト版から入手したことを確認したうえで、「アプリケーション」から LumaView を一度開いて警告を閉じ、次のセキュリティ設定を開いてください。
+macOS がインターネットからダウンロードしたアプリを開くか確認した場合は、 **「開く」** を選択してください。
 
-macOS 12 Monterey
-
-システム環境設定 → セキュリティとプライバシー → 一般
-
-macOS 13 以降
-
-システム設定 → プライバシーとセキュリティ → セキュリティ
-
-LumaView に関するメッセージの **「このまま開く」** をクリックします。求められた場合は Touch ID やパスワードで認証し、 **「開く」** を選択します。次回からは通常、ダブルクリックで起動できます。ボタンが見当たらない場合は、もう一度 LumaView を開いてから設定を確認してください。
-
-アプリの破損やコンピュータへの損害を知らせる警告は別のものです。その場合は開かず、セキュリティ設定を上書きせずに、LumaView の GitHub Releases から再ダウンロードするか問題をご報告ください。
+macOS が開発元を検証できない場合や、アプリの破損・マルウェアに関する警告が表示された場合は、開かずに LumaView の GitHub Releases から最新版を再ダウンロードするか、問題をご報告ください。
 
 [Apple のアプリを開くための案内](https://support.apple.com/ja-jp/102445)
 

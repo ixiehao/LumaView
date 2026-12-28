@@ -8,7 +8,7 @@
 
 A lightweight native Mac image viewer. Open a picture and browse its folder with ease.
 
-[Download v1.3.13](https://ixiehao.github.io/LumaView/#download) [View source](https://github.com/ixiehao/LumaView)
+[Download v2.0.0](https://ixiehao.github.io/LumaView/#download) [View source](https://github.com/ixiehao/LumaView)
 
 macOS 12+ · Apple Silicon / Intel · ~2 MB per installer
 
@@ -48,7 +48,7 @@ Start viewing
 
 Apple menu → About This Mac: choose Apple Silicon for an M-series chip, or Intel for an Intel processor.
 
-[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg)
+[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-AppleSilicon-Notarized.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
 
 macOS 12+ · About 2 MB each
 
@@ -66,23 +66,13 @@ Upgrading? Quit LumaView with ⌘Q before replacing the app. Closing a window do
 
 Open the downloaded DMG, drag  **LumaView.app**  into  **Applications** , then open it from Applications.
 
-#### If macOS blocks the first launch
+#### Signing and first launch
 
-LumaView uses ad-hoc signing and is distributed without Apple notarization.
+Starting with LumaView 2.0.0, official installers are signed with Developer ID and notarized by Apple.
 
-Messages vary by macOS version: the developer cannot be verified, or Apple cannot check the app for malicious software. If you trust the copy from LumaView’s GitHub Releases or supplied by the developer for testing, try opening LumaView from Applications once and dismiss the alert, then go to security settings:
+If macOS asks whether to open an app downloaded from the internet, select  **Open** .
 
-macOS 12 Monterey
-
-System Preferences → Security & Privacy → General
-
-macOS 13 or later
-
-System Settings → Privacy & Security → Security
-
-Find the message about LumaView and click  **Open Anyway** . Authenticate if prompted, then choose  **Open** . Later launches usually work by double-clicking. If the button is missing, try opening LumaView again first.
-
-A damaged-app or malware warning is different: stop and download a fresh copy from LumaView’s GitHub Releases or report the issue instead of overriding it.
+If macOS cannot verify the developer or reports a damaged app or malware, stop and download the latest installer from LumaView’s GitHub Releases again, or report the issue.
 
 [Apple’s instructions for opening an app](https://support.apple.com/en-us/102445)
 

@@ -7,7 +7,7 @@
 Open an image or folder and browse with the arrow keys. Everyday controls stay
 close at hand.
 
-**LumaView 1.3.13** — [Apple Silicon DMG](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) · [Intel DMG](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg) · [Website](https://ixiehao.github.io/LumaView/) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Changelog](CHANGELOG.md)
+**LumaView 2.0.0** — [Apple Silicon DMG](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-AppleSilicon-Notarized.dmg) · [Intel DMG](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg) · [Website](https://ixiehao.github.io/LumaView/) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Changelog](CHANGELOG.md)
 
 macOS 12+ · Separate Apple Silicon and Intel installers · ~2 MB each
 
@@ -38,30 +38,17 @@ Decoding depends on the macOS version, installed codecs and the individual file.
 
 ## Install
 
-1. Download the DMG for [Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) or [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg).
+1. Download the DMG for [Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-AppleSilicon-Notarized.dmg) or [Intel](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg).
 2. Open it and drag **LumaView.app** to **Applications**.
 3. Open LumaView from Applications. To open an image directly, Control-click it in Finder and choose **Open With → LumaView**.
 
 Use **Help → Check for Updates…** to check manually. When a new version is available, **View Version** opens the release page and keeps your windows open. Quit with `⌘Q` before replacing the app, or use **Go to Download and Quit** from the update dialog.
 
-### If macOS blocks the first launch
+### Signing and first launch
 
-The app uses ad-hoc signing and is distributed without Apple notarization.
+Starting with LumaView 2.0.0, official installers are signed with Developer ID and notarized by Apple. When macOS asks you to confirm opening a downloaded app, select **Open**.
 
-Messages vary by macOS version: the developer may be unverified, or Apple may be unable to check the app for malicious software. If you trust the copy downloaded from this project's GitHub Releases or supplied by the developer for testing:
-
-1. Try opening **LumaView** from Applications once, then dismiss that alert.
-2. Follow the settings path below, find the message about **LumaView**, and click **Open Anyway**.
-3. Authenticate if prompted, then confirm **Open**. Subsequent launches normally work by double-clicking.
-
-| macOS version | Settings path |
-| --- | --- |
-| macOS 12 Monterey | Apple menu → **System Preferences → Security & Privacy → General** |
-| macOS 13 Ventura or later | Apple menu → **System Settings → Privacy & Security**, then scroll to **Security** |
-
-If **Open Anyway** is missing, try opening LumaView again, then return to settings. A damaged-app or malware warning is different: stop and download a fresh copy from the project or report the issue instead of overriding it.
-
-See [Apple's opening instructions](https://support.apple.com/en-us/102445).
+If macOS reports that the developer cannot be verified or that the app is damaged, download the current installer again from [GitHub Releases](https://github.com/ixiehao/LumaView/releases/latest) or [report the issue](https://github.com/ixiehao/LumaView/issues). See [Apple's opening instructions](https://support.apple.com/en-us/102445). For the earlier ad-hoc-signed releases, see the [1.3.13 installation guide](https://github.com/ixiehao/LumaView/blob/v1.3.13/README.md#if-macos-blocks-the-first-launch).
 
 ### Make LumaView the default image viewer
 
