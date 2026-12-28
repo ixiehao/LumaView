@@ -8,9 +8,9 @@
 
 Une visionneuse d’images native et légère pour Mac. Ouvrez une image et parcourez facilement son dossier.
 
-[Télécharger v1.3.13](https://ixiehao.github.io/LumaView/fr/#download) [Code source](https://github.com/ixiehao/LumaView)
+[Télécharger v2.0.0](https://ixiehao.github.io/LumaView/fr/#download) [Code source](https://github.com/ixiehao/LumaView)
 
-macOS 12+ · Apple Silicon / Intel · environ 2 Mo par installateur
+macOS 12+ · Intel 2.0.0 disponible · Apple Silicon 2.0.0 en cours de notarisation
 
 ![LumaView affiche une image dans une fenêtre native avec les commandes de navigation, de zoom et de rotation.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
@@ -48,9 +48,9 @@ JPEG, PNG, HEIC, HEIF, animations GIF et WebP, TIFF, BMP, ICO, ICNS, JPEG 2000, 
 
 Menu Apple → À propos de ce Mac : choisissez Apple Silicon pour une puce M, ou Intel pour un processeur Intel.
 
-[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg)
+[Apple Silicon 1.3.13](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel 2.0.0](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
 
-macOS 12+ · Environ 2 Mo par version
+La version Apple Silicon 2.0.0 attend la notarisation Apple. La préversion 1.3.13 utilise une signature ad hoc.
 
 [Si LumaView vous est utile, ajoutez-lui une étoile sur GitHub : cela aide d’autres personnes à le découvrir.](https://github.com/ixiehao/LumaView)
 
@@ -66,23 +66,13 @@ Avant une mise à jour, quittez LumaView avec ⌘Q, puis remplacez l’app. Ferm
 
 Ouvrez le DMG téléchargé, glissez  **LumaView.app**  dans  **Applications** , puis ouvrez l’app depuis ce dossier.
 
-#### Si macOS bloque le premier lancement
+#### Signature et premier lancement
 
-LumaView utilise une signature ad hoc et est distribué sans notarisation Apple.
+Le programme d’installation Intel 2.0.0 est signé avec Developer ID et notarisé par Apple. Apple Silicon 2.0.0 attend la notarisation ; la préversion 1.3.13 utilise une signature ad hoc.
 
-Le message varie selon la version de macOS : il peut indiquer que le développeur ne peut pas être vérifié ou qu’Apple ne peut pas vérifier l’absence de logiciel malveillant. Si vous faites confiance à la copie téléchargée depuis les GitHub Releases de LumaView ou fournie par le développeur pour des tests, essayez d’ouvrir LumaView depuis Applications une fois, fermez l’alerte, puis ouvrez les réglages de sécurité ci-dessous :
+Si macOS vous demande de confirmer l’ouverture d’une app téléchargée sur Internet, choisissez  **Ouvrir** .
 
-macOS 12 Monterey
-
-Préférences Système → Sécurité et confidentialité → Général
-
-macOS 13 ou version ultérieure
-
-Réglages Système → Confidentialité et sécurité → Sécurité
-
-Repérez le message concernant LumaView et cliquez sur  **Ouvrir quand même** . Authentifiez-vous si demandé, puis choisissez  **Ouvrir** . Les lancements suivants fonctionnent généralement par double-clic. Si le bouton n’apparaît pas, essayez d’abord de relancer LumaView.
-
-Une alerte d’app endommagée ou de logiciel malveillant est différente : arrêtez-vous et téléchargez à nouveau depuis les GitHub Releases de LumaView ou signalez le problème au lieu de passer outre.
+Si macOS ne peut pas vérifier le développeur ou signale une app endommagée ou un logiciel malveillant, arrêtez-vous et téléchargez le dernier installateur depuis les GitHub Releases de LumaView ou signalez le problème.
 
 [Instructions d’Apple pour ouvrir une app](https://support.apple.com/fr-fr/102445)
 

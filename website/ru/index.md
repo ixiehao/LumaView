@@ -8,9 +8,9 @@
 
 Лёгкая нативная программа для просмотра изображений на Mac. Откройте снимок и просматривайте папку.
 
-[Скачать v1.3.13](https://ixiehao.github.io/LumaView/ru/#download) [Исходный код](https://github.com/ixiehao/LumaView)
+[Скачать v2.0.0](https://ixiehao.github.io/LumaView/ru/#download) [Исходный код](https://github.com/ixiehao/LumaView)
 
-macOS 12+ · Apple Silicon / Intel · около 2 МБ каждый установщик
+macOS 12+ · Intel 2.0.0 доступна · Apple Silicon 2.0.0 проходит нотаризацию
 
 ![Изображение в нативном окне LumaView с кнопками перехода, масштабирования и поворота.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
@@ -48,9 +48,9 @@ JPEG, PNG, HEIC, HEIF, анимация GIF и WebP, TIFF, BMP, ICO, ICNS, JPEG 
 
 Меню Apple → «Об этом Mac»: для чипа серии M выберите Apple Silicon, для процессора Intel — Intel.
 
-[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg)
+[Apple Silicon 1.3.13](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel 2.0.0](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
 
-macOS 12+ · Около 2 МБ на версию
+Версия Apple Silicon 2.0.0 ожидает нотаризации Apple. Предварительная версия 1.3.13 имеет ad-hoc-подпись.
 
 [Если LumaView вам полезен, поставьте звезду на GitHub — так о нём узнает больше людей.](https://github.com/ixiehao/LumaView)
 
@@ -66,23 +66,13 @@ macOS 12+ · Около 2 МБ на версию
 
 Откройте загруженный DMG, перетащите  **LumaView.app**  в папку  **«Программы»**  и запустите приложение из неё.
 
-#### Если macOS блокирует первый запуск
+#### Подпись и первый запуск
 
-LumaView использует ad-hoc-подпись и распространяется без нотаризации Apple.
+Установщик Intel 2.0.0 подписан Developer ID и нотаризован Apple. Apple Silicon 2.0.0 ожидает нотаризации; предварительная версия 1.3.13 имеет ad-hoc-подпись.
 
-Текст предупреждения зависит от версии macOS: в нем может говориться, что разработчик не может быть проверен или что Apple не удается проверить приложение на наличие вредоносного ПО. Если вы доверяете копии, загруженной со страницы GitHub Releases проекта LumaView или переданной разработчиком для тестирования, попробуйте один раз открыть LumaView из папки «Программы», закройте предупреждение и перейдите в настройки безопасности:
+Если macOS запрашивает подтверждение открытия приложения, загруженного из Интернета, выберите  **«Открыть»** .
 
-macOS 12 Monterey
-
-Системные настройки → Защита и безопасность → Основные
-
-macOS 13 и новее
-
-Системные настройки → Конфиденциальность и безопасность → Безопасность
-
-Найдите сообщение о LumaView и нажмите  **«Все равно открыть» (Open Anyway)** . Если появится запрос, подтвердите действие и выберите  **«Открыть»** . Обычно потом приложение запускается двойным щелчком. Если кнопки нет, сначала попробуйте открыть LumaView ещё раз.
-
-Предупреждение о поврежденном приложении или вредоносном ПО — другое: остановитесь и заново загрузите копию со страницы GitHub Releases проекта LumaView или сообщите о проблеме, не обходя защиту.
+Если macOS не может проверить разработчика, сообщает о повреждении приложения или вредоносном ПО, остановитесь и заново загрузите актуальный установочный образ со страницы GitHub Releases проекта LumaView или сообщите о проблеме.
 
 [Инструкции Apple по открытию приложений](https://support.apple.com/ru-ru/102445)
 

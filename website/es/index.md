@@ -8,9 +8,9 @@
 
 Un visor de imágenes nativo y ligero para Mac. Abre una imagen y recorre su carpeta fácilmente.
 
-[Descargar v1.3.13](https://ixiehao.github.io/LumaView/es/#download) [Código fuente](https://github.com/ixiehao/LumaView)
+[Descargar v2.0.0](https://ixiehao.github.io/LumaView/es/#download) [Código fuente](https://github.com/ixiehao/LumaView)
 
-macOS 12+ · Apple Silicon / Intel · unos 2 MB por instalador
+macOS 12+ · Intel 2.0.0 disponible · Apple Silicon 2.0.0 pendiente de notarización
 
 ![LumaView muestra una imagen en una ventana nativa con controles de navegación, zoom y giro.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
@@ -48,9 +48,9 @@ Empieza a ver tus imágenes
 
 Menú Apple → Acerca de este Mac: elige Apple Silicon si tiene un chip de la serie M, o Intel si tiene un procesador Intel.
 
-[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg)
+[Apple Silicon 1.3.13](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel 2.0.0](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
 
-macOS 12+ · Unos 2 MB por versión
+Apple Silicon 2.0.0 está pendiente de la notarización de Apple. La versión preliminar 1.3.13 usa firma ad hoc.
 
 [Si LumaView te resulta útil, dale una estrella en GitHub: ayuda a que más gente lo descubra.](https://github.com/ixiehao/LumaView)
 
@@ -66,23 +66,13 @@ Antes de actualizar, sal de LumaView con ⌘Q y luego sustituye la app. Cerrar u
 
 Abre el DMG descargado, arrastra  **LumaView.app**  a  **Aplicaciones**  y abre la app desde esa carpeta.
 
-#### Si macOS bloquea la primera apertura
+#### Firma y primera apertura
 
-LumaView usa firma ad-hoc y se distribuye sin notarización de Apple.
+El instalador Intel 2.0.0 está firmado con Developer ID y notarizado por Apple. Apple Silicon 2.0.0 está pendiente de notarización; la versión preliminar 1.3.13 usa firma ad hoc.
 
-El mensaje varía según la versión de macOS: puede indicar que no se puede verificar al desarrollador o que Apple no puede comprobar si hay software malicioso. Si confías en la copia descargada de GitHub Releases de LumaView o facilitada por el desarrollador para pruebas, intenta abrir LumaView desde Aplicaciones una vez, cierra el aviso y ve a los ajustes de seguridad:
+Si macOS solicita confirmar la apertura de una app descargada de Internet, selecciona  **Abrir** .
 
-macOS 12 Monterey
-
-Preferencias del Sistema → Seguridad y privacidad → General
-
-macOS 13 o posterior
-
-Ajustes del Sistema → Privacidad y seguridad → Seguridad
-
-Busca el mensaje de LumaView y pulsa  **Abrir igualmente** . Si se solicita, autentifícate y elige  **Abrir** . Las próximas veces suelen funcionar con doble clic. Si el botón no aparece, vuelve a intentar abrir LumaView primero.
-
-Un aviso de app dañada o de software malicioso es distinto: detente y vuelve a descargar una copia desde GitHub Releases de LumaView o informa del problema en lugar de omitir la seguridad.
+Si macOS no puede verificar al desarrollador o muestra un aviso de app dañada o de software malicioso, detente y vuelve a descargar el instalador actual de GitHub Releases de LumaView o informa del problema.
 
 [Instrucciones de Apple para abrir una app](https://support.apple.com/es-es/102445)
 

@@ -8,9 +8,9 @@
 
 轻巧的 Mac 原生看图软件。打开图片，轻松浏览同一文件夹。
 
-[下载 v1.3.13](https://ixiehao.github.io/LumaView/zh/#download) [查看源码](https://github.com/ixiehao/LumaView)
+[下载 v2.0.0](https://ixiehao.github.io/LumaView/zh/#download) [查看源码](https://github.com/ixiehao/LumaView)
 
-macOS 12+ · Apple Silicon / Intel · 每个安装包约 2 MB
+macOS 12+ · Intel 2.0.0 已发布 · Apple Silicon 2.0.0 公证中
 
 ![LumaView 在原生窗口中浏览图片，顶部有上一张、下一张、缩放和旋转操作](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
@@ -48,9 +48,9 @@ macOS 12+ · Apple Silicon / Intel · 每个安装包约 2 MB
 
 苹果菜单 → 关于本机：M 系列芯片选 Apple Silicon，Intel 处理器选 Intel。
 
-[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg)
+[Apple Silicon 1.3.13](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel 2.0.0](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
 
-macOS 12+ · 每个安装包约 2 MB
+Apple Silicon 2.0.0 正在等待 Apple 公证，暂可下载采用 ad-hoc 签名的 1.3.13 预览版。
 
 [如果 LumaView 对你有用，欢迎在 GitHub 上点一颗 star，让更多人发现它。](https://github.com/ixiehao/LumaView)
 
@@ -66,23 +66,13 @@ macOS 12+ · 每个安装包约 2 MB
 
 打开下载的 DMG，将  **LumaView.app**  拖入 **应用程序** ，然后从应用程序中打开。
 
-#### 首次打开被系统拦截时
+#### 签名与首次启动
 
-LumaView 采用 ad-hoc 签名，未经 Apple 公证。
+Intel 2.0.0 安装包采用 Developer ID 签名并通过 Apple 公证。Apple Silicon 2.0.0 公证中，旧 1.3.13 预览版采用 ad-hoc 签名。
 
-不同 macOS 版本的提示可能不同：可能提示“无法验证开发者”，也可能提示“Apple 无法检查其是否包含恶意软件”。确认安装包来自 LumaView 的 GitHub 发布页或开发者提供的测试包后，可先从“应用程序”打开 LumaView 一次并关闭提示框，再进入系统安全设置：
+macOS 若询问是否打开从互联网下载的应用，选择 **“打开”** 即可。
 
-macOS 12 Monterey
-
-系统偏好设置 → 安全性与隐私 → 通用
-
-macOS 13 及以上
-
-系统设置 → 隐私与安全性 → 安全性
-
-找到 LumaView 的提示，点按 **“仍要打开”** 。根据系统提示验证身份，再选择 **“打开”** 。以后通常可以直接双击启动。如果没有看到按钮，先再次尝试打开 LumaView 再返回查看。
-
-若提示“已损坏”或“会损坏你的电脑”，属于另一种警告：请停止打开，不要绕过安全设置，重新从 LumaView 的 GitHub 发布页下载或反馈问题。
+若 macOS 提示无法验证开发者、应用已损坏或存在恶意软件，请停止打开，从 LumaView 的 GitHub 发布页重新下载当前安装包，或反馈问题。
 
 [Apple 的 App 打开说明](https://support.apple.com/zh-cn/102445)
 

@@ -300,13 +300,9 @@ body.modal-open { overflow: hidden; }
 .dialog-close { border: 0; border-radius: 7px; padding: 7px 9px; color: var(--muted); background: var(--paper); cursor: pointer; font-size: 13px; }
 .dialog-close:hover { color: var(--ink); background: var(--line); }
 .install-dialog h3 { margin: 26px 0 10px; font-size: 16px; line-height: 1.5; }
-.install-dialog p, .security-paths { color: var(--muted); font-size: 14px; line-height: 1.8; }
+.install-dialog p { color: var(--muted); font-size: 14px; line-height: 1.8; }
 .install-dialog p { margin-bottom: 16px; }
 .install-dialog strong { color: var(--ink); font-weight: 600; }
-.security-paths { margin: 18px 0; }
-.security-paths div + div { margin-top: 14px; }
-.security-paths dt { color: var(--ink); font-weight: 600; }
-.security-paths dd { margin: 2px 0 0; }
 .install-dialog .install-caution { margin: 22px 0 0; font-size: 12px; color: var(--muted); }
 .install-dialog .install-apple-guide { margin: 10px 0 0; font-size: 13px; }
 .install-dialog a { color: var(--blue-deep); text-decoration: underline; text-underline-offset: 0.2em; }

@@ -53,11 +53,10 @@
   "applicationCategory": "MultimediaApplication",
   "applicationSubCategory": "Image Viewer",
   "operatingSystem": "macOS 12 or later",
-  "softwareVersion": "1.3.13",
+  "softwareVersion": "2.0.0",
   "url": "https://ixiehao.github.io/LumaView/es/",
   "downloadUrl": [
-    "https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg",
-    "https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg"
+    "https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg"
   ],
   "codeRepository": "https://github.com/ixiehao/LumaView",
   "license": "https://github.com/ixiehao/LumaView/blob/main/LICENSE",
@@ -82,7 +81,7 @@
   ]
 }
     </script>
-    <link rel="stylesheet" href="../styles.css?v=89b435b276ec" />
+    <link rel="stylesheet" href="../styles.css?v=ea88fedadddd" />
     <!-- search-discovery:start -->
     <link rel="alternate" type="text/markdown" href="https://ixiehao.github.io/LumaView/es/index.md" />
     <link rel="describedby" type="text/plain" href="https://ixiehao.github.io/LumaView/llms.txt" />
@@ -124,11 +123,11 @@
           <h1 data-i18n="heroTitle">Abre una imagen.<br /><em>Explora al instante.</em></h1>
           <p class="lede" data-i18n="heroLede">Un visor de imágenes nativo y ligero para Mac. Abre una imagen y recorre su carpeta fácilmente.</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#download"><span data-i18n="downloadButton">Descargar v1.3.13</span><svg class="button-icon" aria-hidden="true"><use href="../assets/tabler-icons.svg?v=3.57.0#arrow-down"></use></svg></a>
+            <a class="button button-primary" href="#download"><span data-i18n="downloadButton">Descargar v2.0.0</span><svg class="button-icon" aria-hidden="true"><use href="../assets/tabler-icons.svg?v=3.57.0#arrow-down"></use></svg></a>
             <a class="button button-secondary" href="https://github.com/ixiehao/LumaView" target="_blank" rel="noreferrer"><span data-i18n="sourceButton">Código fuente</span><svg class="button-icon" aria-hidden="true"><use href="../assets/tabler-icons.svg?v=3.57.0#brand-github"></use></svg></a>
           </div>
           <div class="install-help"><button class="install-guide" type="button" data-install-guide aria-haspopup="dialog" aria-controls="install-dialog"><svg class="button-icon" aria-hidden="true"><use href="../assets/tabler-icons.svg?v=3.57.0#book-2"></use></svg><span data-i18n="installGuide">Instalación y primera apertura</span></button></div>
-          <p class="compatibility" data-i18n="compatibility">macOS 12+ · Apple Silicon / Intel · unos 2 MB por instalador</p>
+          <p class="compatibility" data-i18n="compatibility">macOS 12+ · Intel 2.0.0 disponible · Apple Silicon 2.0.0 pendiente de notarización</p>
         </div>
 
         <figure class="hero-shot reveal">
@@ -198,11 +197,11 @@
           </div>
           <div class="download-actions">
             <div class="download-buttons">
-              <a class="button button-light" href="https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg" aria-label="Descargar para Apple Silicon" data-i18n-aria="downloadAppleSiliconLabel"><span>Apple Silicon</span><svg class="button-icon" aria-hidden="true"><use href="../assets/tabler-icons.svg?v=3.57.0#download"></use></svg></a>
-              <a class="button button-secondary" href="https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg" aria-label="Descargar para Intel" data-i18n-aria="downloadIntelLabel"><span>Intel</span><svg class="button-icon" aria-hidden="true"><use href="../assets/tabler-icons.svg?v=3.57.0#download"></use></svg></a>
+              <a class="button button-secondary" href="https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg" aria-label="Descargar la versión preliminar Apple Silicon 1.3.13" data-i18n-aria="downloadAppleSiliconLabel"><span>Apple Silicon 1.3.13</span><svg class="button-icon" aria-hidden="true"><use href="../assets/tabler-icons.svg?v=3.57.0#download"></use></svg></a>
+              <a class="button button-light" href="https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg" aria-label="Descargar Intel 2.0.0 notarizado" data-i18n-aria="downloadIntelLabel"><span>Intel 2.0.0</span><svg class="button-icon" aria-hidden="true"><use href="../assets/tabler-icons.svg?v=3.57.0#download"></use></svg></a>
             </div>
             <button class="install-guide" type="button" data-install-guide aria-haspopup="dialog" aria-controls="install-dialog"><svg class="button-icon" aria-hidden="true"><use href="../assets/tabler-icons.svg?v=3.57.0#book-2"></use></svg><span data-i18n="installGuide">Instalación y primera apertura</span></button>
-            <p data-i18n="downloadNote">macOS 12+ · Unos 2 MB por versión</p>
+            <p data-i18n="downloadNote">Apple Silicon 2.0.0 está pendiente de la notarización de Apple. La versión preliminar 1.3.13 usa firma ad hoc.</p>
           </div>
         </div>
       </section>
@@ -221,15 +220,10 @@
       </div>
       <p data-i18n="installUpgrade">Antes de actualizar, sal de LumaView con ⌘Q y luego sustituye la app. Cerrar una ventana no cierra la app.</p>
       <p data-i18n="installStep">Abre el DMG descargado, arrastra <strong>LumaView.app</strong> a <strong>Aplicaciones</strong> y abre la app desde esa carpeta.</p>
-      <h3 data-i18n="installSecurityTitle">Si macOS bloquea la primera apertura</h3>
-      <p data-i18n="installSigning">LumaView usa firma ad-hoc y se distribuye sin notarización de Apple.</p>
-      <p data-i18n="installSecurityIntro">El mensaje varía según la versión de macOS: puede indicar que no se puede verificar al desarrollador o que Apple no puede comprobar si hay software malicioso. Si confías en la copia descargada de GitHub Releases de LumaView o facilitada por el desarrollador para pruebas, intenta abrir LumaView desde Aplicaciones una vez, cierra el aviso y ve a los ajustes de seguridad:</p>
-      <dl class="security-paths">
-        <div><dt>macOS 12 Monterey</dt><dd data-i18n="installMonterey">Preferencias del Sistema → Seguridad y privacidad → General</dd></div>
-        <div><dt data-i18n="installNewerLabel">macOS 13 o posterior</dt><dd data-i18n="installNewer">Ajustes del Sistema → Privacidad y seguridad → Seguridad</dd></div>
-      </dl>
-      <p data-i18n="installConfirm">Busca el mensaje de LumaView y pulsa <strong>Abrir igualmente</strong>. Si se solicita, autentifícate y elige <strong>Abrir</strong>. Las próximas veces suelen funcionar con doble clic. Si el botón no aparece, vuelve a intentar abrir LumaView primero.</p>
-      <p class="install-caution" data-i18n="installCaution">Un aviso de app dañada o de software malicioso es distinto: detente y vuelve a descargar una copia desde GitHub Releases de LumaView o informa del problema en lugar de omitir la seguridad.</p>
+      <h3 data-i18n="installSecurityTitle">Firma y primera apertura</h3>
+      <p data-i18n="installSigning">El instalador Intel 2.0.0 está firmado con Developer ID y notarizado por Apple. Apple Silicon 2.0.0 está pendiente de notarización; la versión preliminar 1.3.13 usa firma ad hoc.</p>
+      <p data-i18n="installSecurityIntro">Si macOS solicita confirmar la apertura de una app descargada de Internet, selecciona <strong>Abrir</strong>.</p>
+      <p class="install-caution" data-i18n="installCaution">Si macOS no puede verificar al desarrollador o muestra un aviso de app dañada o de software malicioso, detente y vuelve a descargar el instalador actual de GitHub Releases de LumaView o informa del problema.</p>
       <p class="install-apple-guide" data-i18n="installAppleGuide"><a href="https://support.apple.com/es-es/102445">Instrucciones de Apple para abrir una app</a></p>
       <h3 data-i18n="installUpdateTitle">Buscar actualizaciones</h3>
       <p data-i18n="installUpdate">Elige <strong>Ayuda → Buscar actualizaciones…</strong> para comprobar manualmente. Si hay una versión nueva, <strong>Ver versión</strong> abre la página de la versión y mantiene abiertas tus ventanas. Sal con <strong>⌘Q</strong> antes de sustituir la app o elige <strong>Descargar y salir</strong> en el diálogo de actualización.</p>

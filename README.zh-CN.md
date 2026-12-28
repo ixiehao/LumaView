@@ -6,9 +6,9 @@
 
 打开图片或文件夹，用方向键翻图，常用操作顺手就能找到。
 
-**下载 LumaView 1.3.13** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](README.ja.md) · [变更记录](CHANGELOG.md)
+**下载 LumaView 2.0.0** — [Apple Silicon 1.3.13 预览版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) · [Intel 2.0.0 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](README.ja.md) · [变更记录](CHANGELOG.md)
 
-macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
+macOS 12+ · Intel 2.0.0 已公证发布 · Apple Silicon 2.0.0 公证中
 
 苹果菜单 → **关于本机**：M 系列芯片选 Apple Silicon，Intel 处理器选 Intel。
 
@@ -37,30 +37,17 @@ macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
 
 ## 安装
 
-1. 下载对应的 [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg)或 [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg) DMG。
+1. 下载对应的 [Apple Silicon 1.3.13 预览版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg)或 [Intel 2.0.0 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg) DMG。
 2. 打开它，将 **LumaView.app** 拖进“应用程序”。
 3. 从“应用程序”打开 LumaView；也可在访达中右键图片，选择“打开方式” → **LumaView**。
 
 可在「帮助 → 检查更新…」手动查询。发现新版后，「查看新版本」会打开发布页并保留现有窗口。覆盖安装前请按 `⌘Q` 退出，也可在更新对话框中选择「前往下载并退出」。
 
-### 首次打开被系统拦截时
+### 签名与首次启动
 
-包内的 LumaView 采用 ad-hoc 签名，未经 Apple 公证。
+Intel 2.0.0 安装包采用 Developer ID 签名并通过 Apple 公证。Apple Silicon 2.0.0 公证中，旧 1.3.13 预览版采用 ad-hoc 签名。macOS 若询问是否打开从互联网下载的应用，选择 **“打开”** 即可。
 
-不同 macOS 版本的提示可能不同，例如“无法验证开发者”或“Apple 无法检查其是否包含恶意软件”。确认安装包来自本项目的 GitHub Releases 或开发者提供的测试包后，可以按以下步骤打开：
-
-1. 从“应用程序”打开一次 **LumaView**，出现上述提示后关闭提示框。
-2. 按下表进入系统安全设置，找到 **LumaView** 的拦截提示，点按 **“仍要打开”**（Open Anyway）。
-3. 根据系统提示使用密码或触控 ID 确认，再选择 **“打开”**。以后通常可以直接双击启动。
-
-| 系统版本 | 设置入口 |
-| --- | --- |
-| macOS 12 Monterey | 苹果菜单 → **系统偏好设置** → **安全性与隐私** → **通用** |
-| macOS 13 Ventura 及更新版本 | 苹果菜单 → **系统设置** → **隐私与安全性**（部分版本称“隐私与安全”）→ 向下找到 **安全性** |
-
-如果没有看到“仍要打开”，先再次尝试打开 LumaView，再返回设置查看。若提示“已损坏”或“会损坏你的电脑”，请停止打开，重新从项目页面下载或反馈问题，不按上述流程放行。
-
-参见 Apple 的 [Monterey 打开说明](https://support.apple.com/zh-cn/guide/mac-help/mh40616/12.0/mac/12.0)和[新版 macOS 打开说明](https://support.apple.com/zh-cn/102445)。
+若 macOS 提示无法验证开发者或应用已损坏，请从 [GitHub Releases](https://github.com/ixiehao/LumaView/releases/latest) 重新下载当前安装包，或[反馈问题](https://github.com/ixiehao/LumaView/issues)。参见 [Apple 的 App 打开说明](https://support.apple.com/zh-cn/102445)。早期 ad-hoc 签名版本的安装方法见 [1.3.13 安装指南](https://github.com/ixiehao/LumaView/blob/v1.3.13/README.zh-CN.md#首次打开被系统拦截时)。
 
 ### 设为默认看图软件
 

@@ -6,9 +6,9 @@
 
 画像やフォルダを開いて、矢印キーで画像を閲覧。よく使う操作もすぐ手元に。
 
-**LumaView 1.3.13 をダウンロード** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg) · [公式サイト](https://ixiehao.github.io/LumaView/ja/) · [English](README.md) · [简体中文](README.zh-CN.md) · [変更履歴](CHANGELOG.md)
+**LumaView 2.0.0 をダウンロード** — [Apple Silicon 1.3.13 プレビュー版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) · [Intel 2.0.0 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg) · [公式サイト](https://ixiehao.github.io/LumaView/ja/) · [English](README.md) · [简体中文](README.zh-CN.md) · [変更履歴](CHANGELOG.md)
 
-macOS 12 以降 · Apple Silicon / Intel 別のインストーラ · 各約 2 MB
+macOS 12 以降 · Intel 2.0.0 公証済み · Apple Silicon 2.0.0 公証処理中
 
 Apple メニュー → **「この Mac について」**で確認できます。M シリーズのチップなら Apple Silicon、Intel プロセッサなら Intel を選んでください。
 
@@ -37,30 +37,17 @@ Apple メニュー → **「この Mac について」**で確認できます。
 
 ## インストール
 
-1. [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg)または [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-Intel.dmg)の DMG をダウンロードします。
+1. [Apple Silicon 1.3.13 プレビュー版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg)または [Intel 2.0.0 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)の DMG をダウンロードします。
 2. 開いた DMG から **LumaView.app** を **アプリケーション** フォルダへドラッグします。
 3. 「アプリケーション」から LumaView を開きます。画像を直接開く場合は、Finder で画像を右クリックし、「このアプリケーションで開く」→ **LumaView** を選びます。
 
 手動で確認するには「ヘルプ → アップデートを確認…」を選びます。新しいバージョンが見つかると、**「新バージョンを表示」**でリリースページを開き、現在のウインドウはそのまま残ります。アプリを置き換える前に `⌘Q` で終了するか、更新ダイアログの**「ダウンロードへ進んで終了」**を選んでください。
 
-### 初回起動がブロックされる場合
+### 署名と初回起動
 
-アプリは ad-hoc 署名で配布しており、Apple の公証は受けていません。
+Intel 2.0.0 インストーラは Developer ID で署名し、Apple の公証を受けています。Apple Silicon 2.0.0 は公証処理中で、従来の 1.3.13 プレビュー版は ad-hoc 署名です。macOS がダウンロードしたアプリを開くか確認した場合は **「開く」** を選択してください。
 
-macOS のバージョンにより、開発元を確認できない、または悪質なソフトウェアかどうか Apple で確認できない、という内容の警告が表示されることがあります。本プロジェクトの GitHub Releases または開発者が提供したテスト版から入手したことを確認したうえで、次の手順で開いてください。
-
-1. 「アプリケーション」から **LumaView** を一度開き、上記の警告を閉じます。
-2. 下表の設定を開き、**LumaView** に関するメッセージの **「このまま開く」** をクリックします。
-3. 求められた場合はパスワードや Touch ID で認証し、**「開く」** を選びます。次回からは通常、ダブルクリックで起動できます。
-
-| macOS のバージョン | 設定の場所 |
-| --- | --- |
-| macOS 12 Monterey | Apple メニュー → **システム環境設定 → セキュリティとプライバシー → 一般** |
-| macOS 13 Ventura 以降 | Apple メニュー → **システム設定 → プライバシーとセキュリティ** → 下にスクロールして **セキュリティ** |
-
-「このまま開く」が表示されない場合は、もう一度 LumaView を開いてから設定を確認してください。アプリの破損やコンピュータへの損害を知らせる警告には、この手順を使わず、起動を中止してプロジェクトから再ダウンロードするか、問題をご報告ください。
-
-詳しくは [Apple の案内](https://support.apple.com/ja-jp/102445)を参照してください。
+開発元を検証できない、またはアプリが破損していると表示される場合は、[GitHub Releases](https://github.com/ixiehao/LumaView/releases/latest) から最新版をダウンロードし直すか、[問題を報告](https://github.com/ixiehao/LumaView/issues)してください。[Apple の案内](https://support.apple.com/ja-jp/102445)も参照できます。以前の ad-hoc 署名版については、[1.3.13 のインストールガイド](https://github.com/ixiehao/LumaView/blob/v1.3.13/README.ja.md#初回起動がブロックされる場合)をご覧ください。
 
 ### LumaView を標準の画像ビューアにする
 
