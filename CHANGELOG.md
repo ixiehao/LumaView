@@ -4,6 +4,23 @@ All notable user-facing changes are recorded here. Version numbers follow
 `MAJOR.MINOR.PATCH`; a release tag must be `vX.Y.Z` and match the app's
 marketing version.
 
+## 2.0.0 — 2026-12-28
+
+### English
+
+- First release signed with Developer ID and notarized by Apple, with a simpler first-launch experience on macOS.
+- Separate, signed Apple Silicon and Intel installers with SHA-256 checksums.
+
+### 简体中文
+
+- 首个采用 Developer ID 签名并通过 Apple 公证的正式版本，简化 macOS 首次安装与启动体验。
+- Apple 芯片和 Intel 安装包均采用正式签名并提供 SHA-256 校验文件。
+
+### 日本語
+
+- Developer ID 署名と Apple の公証に対応した初の正式版です。macOS で初回起動しやすくなりました。
+- Apple Silicon 版と Intel 版の署名済みインストーラを個別に提供し、SHA-256 チェックサムを添付しています。
+
 ## 1.3.13 — 2026-12-22
 
 ### English

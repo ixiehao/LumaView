@@ -9,7 +9,7 @@ There are two deliberately distinct paths:
   saying that it is not Apple-notarized and explaining the one-time Gatekeeper
   recovery action. This is useful for early open-source testing, but must never
   be presented as a notarized stable release.
-- **Formal stable release:** re-sign the exact final app
+- **Formal stable release:** re-sign the exact final app and DMG
   with Developer ID, notarize the final DMG, staple its ticket, validate
   Gatekeeper, and publish its checksum.
 
@@ -82,17 +82,17 @@ available, publish a new version rather than rewriting the old artifact.
 Prerequisites:
 
 - Apple Developer Program membership and a `Developer ID Application` certificate in Keychain.
-- An App Store Connect API-key Keychain profile configured for `xcrun notarytool`.
+- A Keychain profile configured for `xcrun notarytool` using an Apple Account app-specific password or an App Store Connect API key.
 - No certificate, private key, API key, app-specific password, or profile committed to this repository.
 
 ```sh
 export DEVELOPER_ID_APPLICATION='Developer ID Application: Your Name (TEAMID)'
-export NOTARYTOOL_PROFILE='lumaview-notary'
+export NOTARYTOOL_PROFILE='your-notary-profile'
 LUMAVIEW_ARCH=arm64 ./Scripts/release-notarized-dmg.sh
 LUMAVIEW_ARCH=x86_64 ./Scripts/release-notarized-dmg.sh
 ```
 
-The script signs with hardened runtime and a secure timestamp, submits the exact final DMG, staples it after acceptance, runs `spctl` Gatekeeper assessment, re-mounts the final image, verifies the contained app and Applications shortcut, and writes a matching SHA-256 file. Do not rebuild or modify the bundle after submission.
+The script signs the app with hardened runtime and a secure timestamp, signs the DMG with Developer ID and a secure timestamp, verifies the dSYM UUIDs, submits the exact signed DMG, staples it after acceptance, runs `spctl` Gatekeeper assessment, re-mounts the final image, verifies the contained app and Applications shortcut, and writes a matching SHA-256 file. Keep the matching dSYM in the local `Symbols/` directory for crash symbolication. Do not rebuild or modify the bundle after submission.
 
 It preflights the exact Developer ID identity and the named Keychain
 `notarytool` profile before building anything. A missing identity or profile is

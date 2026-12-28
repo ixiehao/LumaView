@@ -2278,7 +2278,7 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(LumaAboutVersion(version: nil, build: "27").copyText, "LumaView 27")
         XCTAssertNil(LumaAboutVersion(version: nil, build: nil).copyText)
         XCTAssertEqual(LumaViewProjectLinks.developer.absoluteString, "https://github.com/ixiehao")
-        XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.lumaView.licenseText()).contains("LumaView contributors"))
+        XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.lumaView.licenseText()).contains("Copyright (c) 2026 Xie Hao"))
         XCTAssertTrue(try XCTUnwrap(LumaAboutLicense.tablerIcons.licenseText()).contains("Paweł Kuna"))
     }
 
