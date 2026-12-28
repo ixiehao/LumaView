@@ -4,12 +4,12 @@ Current builds target **Intel and Apple Silicon Macs** on macOS 12+. The older v
 
 There are two deliberately distinct paths:
 
-- **Transparent public preview (current distribution path):** an
+- **Transparent public preview (legacy distribution path):** an
   DMG containing the ad-hoc-signed app plus its SHA-256 file, with the Release and README clearly
   saying that it is not Apple-notarized and explaining the one-time Gatekeeper
   recovery action. This is useful for early open-source testing, but must never
   be presented as a notarized stable release.
-- **Formal stable release:** re-sign the exact final app and DMG
+- **Formal stable release (current distribution path):** re-sign the exact final app and DMG
   with Developer ID, notarize the final DMG, staple its ticket, validate
   Gatekeeper, and publish its checksum.
 

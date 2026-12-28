@@ -10,7 +10,7 @@ Une visionneuse d’images native et légère pour Mac. Ouvrez une image et parc
 
 [Télécharger v2.0.0](https://ixiehao.github.io/LumaView/fr/#download) [Code source](https://github.com/ixiehao/LumaView)
 
-macOS 12+ · Apple Silicon / Intel · environ 2 Mo par installateur
+macOS 12+ · Intel 2.0.0 disponible · Apple Silicon 2.0.0 en cours de notarisation
 
 ![LumaView affiche une image dans une fenêtre native avec les commandes de navigation, de zoom et de rotation.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
@@ -48,9 +48,9 @@ JPEG, PNG, HEIC, HEIF, animations GIF et WebP, TIFF, BMP, ICO, ICNS, JPEG 2000, 
 
 Menu Apple → À propos de ce Mac : choisissez Apple Silicon pour une puce M, ou Intel pour un processeur Intel.
 
-[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-AppleSilicon-Notarized.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
+[Apple Silicon 1.3.13](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel 2.0.0](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
 
-macOS 12+ · Environ 2 Mo par version
+La version Apple Silicon 2.0.0 attend la notarisation Apple. La préversion 1.3.13 utilise une signature ad hoc.
 
 [Si LumaView vous est utile, ajoutez-lui une étoile sur GitHub : cela aide d’autres personnes à le découvrir.](https://github.com/ixiehao/LumaView)
 
@@ -68,7 +68,7 @@ Ouvrez le DMG téléchargé, glissez  **LumaView.app**  dans  **Applications** ,
 
 #### Signature et premier lancement
 
-À partir de LumaView 2.0.0, les installateurs officiels sont signés avec Developer ID et notarisés par Apple.
+Le programme d’installation Intel 2.0.0 est signé avec Developer ID et notarisé par Apple. Apple Silicon 2.0.0 attend la notarisation ; la préversion 1.3.13 utilise une signature ad hoc.
 
 Si macOS vous demande de confirmer l’ouverture d’une app téléchargée sur Internet, choisissez  **Ouvrir** .
 

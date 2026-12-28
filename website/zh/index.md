@@ -10,7 +10,7 @@
 
 [下载 v2.0.0](https://ixiehao.github.io/LumaView/zh/#download) [查看源码](https://github.com/ixiehao/LumaView)
 
-macOS 12+ · Apple Silicon / Intel · 每个安装包约 2 MB
+macOS 12+ · Intel 2.0.0 已发布 · Apple Silicon 2.0.0 公证中
 
 ![LumaView 在原生窗口中浏览图片，顶部有上一张、下一张、缩放和旋转操作](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
@@ -48,9 +48,9 @@ macOS 12+ · Apple Silicon / Intel · 每个安装包约 2 MB
 
 苹果菜单 → 关于本机：M 系列芯片选 Apple Silicon，Intel 处理器选 Intel。
 
-[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-AppleSilicon-Notarized.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
+[Apple Silicon 1.3.13](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel 2.0.0](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
 
-macOS 12+ · 每个安装包约 2 MB
+Apple Silicon 2.0.0 正在等待 Apple 公证，暂可下载采用 ad-hoc 签名的 1.3.13 预览版。
 
 [如果 LumaView 对你有用，欢迎在 GitHub 上点一颗 star，让更多人发现它。](https://github.com/ixiehao/LumaView)
 
@@ -68,7 +68,7 @@ macOS 12+ · 每个安装包约 2 MB
 
 #### 签名与首次启动
 
-自 LumaView 2.0.0 起，官方安装包采用 Developer ID 签名并通过 Apple 公证。
+Intel 2.0.0 安装包采用 Developer ID 签名并通过 Apple 公证。Apple Silicon 2.0.0 公证中，旧 1.3.13 预览版采用 ad-hoc 签名。
 
 macOS 若询问是否打开从互联网下载的应用，选择 **“打开”** 即可。
 

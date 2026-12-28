@@ -9,17 +9,17 @@ marketing version.
 ### English
 
 - First release signed with Developer ID and notarized by Apple, with a simpler first-launch experience on macOS.
-- Separate, signed Apple Silicon and Intel installers with SHA-256 checksums.
+- The notarized Intel installer and SHA-256 checksum are available. The Apple Silicon installer is undergoing Apple notarization.
 
 ### 简体中文
 
 - 首个采用 Developer ID 签名并通过 Apple 公证的正式版本，简化 macOS 首次安装与启动体验。
-- Apple 芯片和 Intel 安装包均采用正式签名并提供 SHA-256 校验文件。
+- Intel 正式签名公证版和 SHA-256 校验文件已发布，Apple Silicon 安装包公证中。
 
 ### 日本語
 
 - Developer ID 署名と Apple の公証に対応した初の正式版です。macOS で初回起動しやすくなりました。
-- Apple Silicon 版と Intel 版の署名済みインストーラを個別に提供し、SHA-256 チェックサムを添付しています。
+- Intel 版の公証済みインストーラと SHA-256 チェックサムを公開しました。Apple Silicon 版は公証処理中です。
 
 ## 1.3.13 — 2026-12-22
 

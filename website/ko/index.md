@@ -10,7 +10,7 @@
 
 [v2.0.0 다운로드](https://ixiehao.github.io/LumaView/ko/#download) [소스 코드](https://github.com/ixiehao/LumaView)
 
-macOS 12 이상 · Apple Silicon / Intel · 설치 파일 각각 약 2 MB
+macOS 12 이상 · Intel 2.0.0 출시 · Apple Silicon 2.0.0 공증 진행 중
 
 ![탐색, 확대 및 회전 도구가 있는 LumaView 네이티브 윈도우에서 이미지를 보고 있는 모습.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
@@ -48,9 +48,9 @@ JPEG, PNG, HEIC, HEIF, GIF 및 애니메이션 WebP, TIFF, BMP, ICO, ICNS, JPEG 
 
 Apple 메뉴 → 이 Mac에 관하여에서 확인하세요. M 시리즈 칩이면 Apple Silicon, Intel 프로세서이면 Intel을 선택하세요.
 
-[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-AppleSilicon-Notarized.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
+[Apple Silicon 1.3.13](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel 2.0.0](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
 
-macOS 12 이상 · 설치 파일 각각 약 2 MB
+Apple Silicon 2.0.0은 Apple 공증을 기다리고 있습니다. 1.3.13 프리뷰는 ad-hoc 서명입니다.
 
 [LumaView가 유용하다면 GitHub에서 스타를 눌러 주세요.](https://github.com/ixiehao/LumaView)
 
@@ -68,7 +68,7 @@ macOS 12 이상 · 설치 파일 각각 약 2 MB
 
 #### 서명 및 첫 실행
 
-LumaView 2.0.0부터 공식 설치 파일은 Developer ID로 서명되며 Apple의 공증을 받았습니다.
+Intel 2.0.0 설치 파일은 Developer ID로 서명되었으며 Apple의 공증을 받았습니다. Apple Silicon 2.0.0은 공증 진행 중이며 이전 1.3.13 프리뷰는 ad-hoc 서명입니다.
 
 macOS에서 인터넷에서 다운로드한 앱을 열 것인지 묻는 경우  **열기** 를 선택하세요.
 
