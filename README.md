@@ -7,9 +7,9 @@
 Open an image or folder and browse with the arrow keys. Everyday controls stay
 close at hand.
 
-**LumaView 2.0.0** — [Apple Silicon 1.3.13 preview DMG](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) · [Intel 2.0.0 DMG](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg) · [Website](https://ixiehao.github.io/LumaView/) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Changelog](CHANGELOG.md)
+**LumaView 2.0.1** — [Apple Silicon DMG](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel DMG](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [Website](https://ixiehao.github.io/LumaView/) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Changelog](CHANGELOG.md)
 
-macOS 12+ · Intel 2.0.0 notarized · Apple Silicon 2.0.0 awaiting Apple notarization
+macOS 12+ · Separate Apple Silicon and Intel installers · ~2 MB each
 
 Apple menu → **About This Mac**: choose Apple Silicon for an M-series chip, or Intel for an Intel processor.
 
@@ -38,7 +38,7 @@ Decoding depends on the macOS version, installed codecs and the individual file.
 
 ## Install
 
-1. Download the DMG for [Apple Silicon 1.3.13 preview](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) or [Intel 2.0.0](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg).
+1. Download the DMG for [Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) or [Intel](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg).
 2. Open it and drag **LumaView.app** to **Applications**.
 3. Open LumaView from Applications. To open an image directly, Control-click it in Finder and choose **Open With → LumaView**.
 
@@ -46,7 +46,7 @@ Use **Help → Check for Updates…** to check manually. When a new version is a
 
 ### Signing and first launch
 
-The Intel 2.0.0 installer is signed with Developer ID and notarized by Apple. Apple Silicon 2.0.0 is awaiting Apple notarization; the 1.3.13 preview uses ad-hoc signing. When macOS asks you to confirm opening a downloaded app, select **Open**.
+The LumaView 2.0.1 installers for Apple Silicon and Intel are signed with Developer ID and notarized by Apple. When macOS asks you to confirm opening a downloaded app, select **Open**.
 
 If macOS reports that the developer cannot be verified or that the app is damaged, download the current installer again from [GitHub Releases](https://github.com/ixiehao/LumaView/releases/latest) or [report the issue](https://github.com/ixiehao/LumaView/issues). See [Apple's opening instructions](https://support.apple.com/en-us/102445). For the earlier ad-hoc-signed releases, see the [1.3.13 installation guide](https://github.com/ixiehao/LumaView/blob/v1.3.13/README.md#if-macos-blocks-the-first-launch).
 

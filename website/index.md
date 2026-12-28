@@ -8,9 +8,9 @@
 
 A lightweight native Mac image viewer. Open a picture and browse its folder with ease.
 
-[Download v2.0.0](https://ixiehao.github.io/LumaView/#download) [View source](https://github.com/ixiehao/LumaView)
+[Download v2.0.1](https://ixiehao.github.io/LumaView/#download) [View source](https://github.com/ixiehao/LumaView)
 
-macOS 12+ · Intel 2.0.0 available · Apple Silicon 2.0.0 pending notarization
+macOS 12+ · Apple Silicon / Intel · ~2 MB per installer
 
 ![LumaView browsing an image in its native window, with previous, next, zoom, and rotate controls](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
@@ -48,9 +48,9 @@ Start viewing
 
 Apple menu → About This Mac: choose Apple Silicon for an M-series chip, or Intel for an Intel processor.
 
-[Apple Silicon 1.3.13](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel 2.0.0](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
+[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg)
 
-Apple Silicon 2.0.0 is awaiting Apple notarization. The 1.3.13 preview uses ad-hoc signing.
+macOS 12+ · About 2 MB each
 
 [If LumaView is useful to you, give it a star on GitHub — it helps more people find it.](https://github.com/ixiehao/LumaView)
 
@@ -68,7 +68,7 @@ Open the downloaded DMG, drag  **LumaView.app**  into  **Applications** , then o
 
 #### Signing and first launch
 
-The Intel 2.0.0 installer is signed with Developer ID and notarized by Apple. Apple Silicon 2.0.0 is awaiting notarization; the earlier 1.3.13 preview uses ad-hoc signing.
+The LumaView 2.0.1 installers for Apple Silicon and Intel are signed with Developer ID and notarized by Apple.
 
 If macOS asks whether to open an app downloaded from the internet, select  **Open** .
 

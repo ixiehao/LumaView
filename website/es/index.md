@@ -8,9 +8,9 @@
 
 Un visor de imágenes nativo y ligero para Mac. Abre una imagen y recorre su carpeta fácilmente.
 
-[Descargar v2.0.0](https://ixiehao.github.io/LumaView/es/#download) [Código fuente](https://github.com/ixiehao/LumaView)
+[Descargar v2.0.1](https://ixiehao.github.io/LumaView/es/#download) [Código fuente](https://github.com/ixiehao/LumaView)
 
-macOS 12+ · Intel 2.0.0 disponible · Apple Silicon 2.0.0 pendiente de notarización
+macOS 12+ · Apple Silicon / Intel · unos 2 MB por instalador
 
 ![LumaView muestra una imagen en una ventana nativa con controles de navegación, zoom y giro.](https://ixiehao.github.io/LumaView/assets/lumaview-browse.webp)
 
@@ -48,9 +48,9 @@ Empieza a ver tus imágenes
 
 Menú Apple → Acerca de este Mac: elige Apple Silicon si tiene un chip de la serie M, o Intel si tiene un procesador Intel.
 
-[Apple Silicon 1.3.13](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) [Intel 2.0.0](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg)
+[Apple Silicon](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) [Intel](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg)
 
-Apple Silicon 2.0.0 está pendiente de la notarización de Apple. La versión preliminar 1.3.13 usa firma ad hoc.
+macOS 12+ · Unos 2 MB por versión
 
 [Si LumaView te resulta útil, dale una estrella en GitHub: ayuda a que más gente lo descubra.](https://github.com/ixiehao/LumaView)
 
@@ -68,7 +68,7 @@ Abre el DMG descargado, arrastra  **LumaView.app**  a  **Aplicaciones**  y abre 
 
 #### Firma y primera apertura
 
-El instalador Intel 2.0.0 está firmado con Developer ID y notarizado por Apple. Apple Silicon 2.0.0 está pendiente de notarización; la versión preliminar 1.3.13 usa firma ad hoc.
+Los instaladores de LumaView 2.0.1 para Apple Silicon e Intel están firmados con Developer ID y notarizados por Apple.
 
 Si macOS solicita confirmar la apertura de una app descargada de Internet, selecciona  **Abrir** .
 
