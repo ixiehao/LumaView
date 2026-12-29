@@ -6,9 +6,9 @@
 
 打开图片或文件夹，用方向键翻图，常用操作顺手就能找到。
 
-**下载 LumaView 2.0.0** — [Apple Silicon 1.3.13 预览版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg) · [Intel 2.0.0 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](README.ja.md) · [变更记录](CHANGELOG.md)
+**下载 LumaView 2.0.1** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](README.ja.md) · [变更记录](CHANGELOG.md)
 
-macOS 12+ · Intel 2.0.0 已公证发布 · Apple Silicon 2.0.0 公证中
+macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
 
 苹果菜单 → **关于本机**：M 系列芯片选 Apple Silicon，Intel 处理器选 Intel。
 
@@ -37,7 +37,7 @@ macOS 12+ · Intel 2.0.0 已公证发布 · Apple Silicon 2.0.0 公证中
 
 ## 安装
 
-1. 下载对应的 [Apple Silicon 1.3.13 预览版](https://github.com/ixiehao/LumaView/releases/download/v1.3.13/LumaView-1.3.13-Mac-AppleSilicon.dmg)或 [Intel 2.0.0 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.0/LumaView-2.0.0-Mac-Intel-Notarized.dmg) DMG。
+1. 下载对应的 [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg)或 [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) DMG。
 2. 打开它，将 **LumaView.app** 拖进“应用程序”。
 3. 从“应用程序”打开 LumaView；也可在访达中右键图片，选择“打开方式” → **LumaView**。
 
@@ -45,7 +45,7 @@ macOS 12+ · Intel 2.0.0 已公证发布 · Apple Silicon 2.0.0 公证中
 
 ### 签名与首次启动
 
-Intel 2.0.0 安装包采用 Developer ID 签名并通过 Apple 公证。Apple Silicon 2.0.0 公证中，旧 1.3.13 预览版采用 ad-hoc 签名。macOS 若询问是否打开从互联网下载的应用，选择 **“打开”** 即可。
+LumaView 2.0.1 的 Apple Silicon 和 Intel 安装包均采用 Developer ID 签名并通过 Apple 公证。macOS 若询问是否打开从互联网下载的应用，选择 **“打开”** 即可。
 
 若 macOS 提示无法验证开发者或应用已损坏，请从 [GitHub Releases](https://github.com/ixiehao/LumaView/releases/latest) 重新下载当前安装包，或[反馈问题](https://github.com/ixiehao/LumaView/issues)。参见 [Apple 的 App 打开说明](https://support.apple.com/zh-cn/102445)。早期 ad-hoc 签名版本的安装方法见 [1.3.13 安装指南](https://github.com/ixiehao/LumaView/blob/v1.3.13/README.zh-CN.md#首次打开被系统拦截时)。
 
