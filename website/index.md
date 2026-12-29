@@ -42,6 +42,14 @@ Fit, zoom, pan, and rotate. The status bar shows the current zoom level.
 
 JPEG, PNG, HEIC, HEIF, GIF and WebP animations, TIFF, BMP, ICO, ICNS, JPEG 2000, RAW, multi-page PDF and Sketch previews. AVIF and JPEG XL depend on macOS support.
 
+### LumaView & LumaxView
+
+LumaView brings together Luma, the brightness information in digital images, and View, the act of looking and appreciating. LumaxView carries this idea forward, with X symbolizing exploration, extension and endless possibilities. LumaView is our original open-source brand for GitHub downloads, and LumaxView is our brand for the Mac App Store edition. They share one core codebase and the same goal: a lightweight, fluid and elegant image viewing experience for every Mac user.
+
+See the light. Explore beyond.
+
+[Discover the LumaxView brand](https://github.com/ixiehao/LumaxView)
+
 Start viewing
 
 ### Download LumaView for free.

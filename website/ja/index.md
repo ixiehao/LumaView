@@ -42,6 +42,14 @@ macOS 12 以降 · Apple Silicon / Intel · インストーラ各約 2 MB
 
 JPEG、PNG、HEIC、HEIF、GIF・アニメーション WebP、TIFF、BMP、ICO、ICNS、JPEG 2000、RAW、複数ページ PDF、Sketch のプレビューに対応。AVIF と JPEG XL は macOS の対応状況によります。
 
+### LumaView と LumaxView
+
+LumaView は、デジタル画像の明るさを表す Luma と、見ることや鑑賞することを意味する View を組み合わせた名前です。LumaxView は、その理念に探求、機能の拡張、そして無限の可能性を象徴する X を加えた名前です。LumaView は GitHub で配布する従来のオープンソースブランド、LumaxView は Mac App Store 版のブランドです。両者は同じソースコードを共有し、すべての Mac ユーザーに軽快でスムーズな、洗練された画像閲覧体験を届けることを目指しています。
+
+光と影に、もっと可能性を。
+
+[LumaxView のブランドについて](https://github.com/ixiehao/LumaxView)
+
 すぐに画像を見る
 
 ### LumaView を 無料でダウンロード。

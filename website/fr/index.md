@@ -42,6 +42,14 @@ Adaptez l’image à la fenêtre, zoomez, déplacez-la ou faites-la pivoter. Le 
 
 JPEG, PNG, HEIC, HEIF, animations GIF et WebP, TIFF, BMP, ICO, ICNS, JPEG 2000, RAW, PDF multipages et aperçus Sketch. AVIF et JPEG XL dépendent de macOS.
 
+### LumaView et LumaxView
+
+LumaView associe Luma, la composante de luminosité des images numériques, et View, qui évoque le plaisir de regarder et d’apprécier. LumaxView prolonge cette idée avec le X, symbole d’exploration, d’élargissement des possibilités et d’ouverture sur l’infini. LumaView est notre marque open source d’origine, téléchargeable sur GitHub, tandis que LumaxView est notre marque pour l’édition Mac App Store. Les deux partagent le même code source et poursuivent le même objectif : une expérience de visualisation légère, fluide et élégante pour chaque utilisateur de Mac.
+
+La lumière révèle de nouvelles possibilités.
+
+[Découvrir la marque LumaxView](https://github.com/ixiehao/LumaxView)
+
 À vous de regarder
 
 ### Téléchargez LumaView gratuitement.

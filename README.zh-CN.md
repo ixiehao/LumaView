@@ -12,6 +12,14 @@ macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
 
 苹果菜单 → **关于本机**：M 系列芯片选 Apple Silicon，Intel 处理器选 Intel。
 
+## LumaView 与 LumaxView
+
+LumaView 源于光影与视觉的结合。Luma 代表影像中的亮度，寓意光线与影像，View 代表观看与欣赏。LumaxView 延续这一理念，加入象征探索、扩展与无限可能的 X。LumaView 是原有的开源品牌，在 GitHub 提供下载；LumaxView 是面向 Mac App Store 的品牌。两者共享同一套核心源码，致力于为每一位 Mac 用户提供轻巧、流畅、优雅的图像浏览体验。
+
+*让光影呈现更多可能。*
+
+[了解 LumaxView 品牌](https://github.com/ixiehao/LumaxView)
+
 ## 软件实机截图
 
 | 打开文件 | 浏览文件夹 |
