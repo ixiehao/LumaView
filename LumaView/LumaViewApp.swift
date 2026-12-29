@@ -328,6 +328,7 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
     private var preferencesObserver: AnyCancellable?
     private var aboutWindow: LumaAboutWindow?
     private var memoryPressureSource: DispatchSourceMemoryPressure?
+    private var keyboardMonitor: Any?
 
     func application(_ application: NSApplication, open urls: [URL]) {
         enqueueExternalOpen(urls)
@@ -379,6 +380,10 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
         if isHostedUnitTest { return }
 #endif
         startMonitoringMemoryPressure()
+        // AppKit owns the document windows. Handle their shortcuts before
+        // SwiftUI's scene-dependent menu dispatch, including Quit when no
+        // SwiftUI window is key on older versions of macOS.
+        installKeyboardMonitor()
         // UI tests exercise the same AppKit document-window route as Finder without
         // driving an NSOpenPanel or depending on a developer's Desktop. This input is
         // intentionally inert unless an XCTest process supplies an existing local file.
@@ -417,7 +422,33 @@ final class LumaViewAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        removeKeyboardMonitor()
         if let metrics = ImageRenderMetrics.shared { NSLog("%@", metrics.summary()) }
+    }
+
+    func installKeyboardMonitor(quitApplication: @escaping @MainActor () -> Void = { NSApp.terminate(nil) }) {
+        guard keyboardMonitor == nil else { return }
+        keyboardMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            let handled = MainActor.assumeIsolated {
+                self?.handleKeyboardShortcut(event, quitApplication: quitApplication) == true
+            }
+            return handled ? nil : event
+        }
+    }
+
+    func removeKeyboardMonitor() {
+        if let keyboardMonitor { NSEvent.removeMonitor(keyboardMonitor) }
+        keyboardMonitor = nil
+    }
+
+    @discardableResult
+    func handleKeyboardShortcut(_ event: NSEvent, quitApplication: @MainActor () -> Void = { NSApp.terminate(nil) }) -> Bool {
+        guard let shortcut = LumaKeyboardShortcut.match(event) else { return false }
+        if shortcut == .quit {
+            if !event.isARepeat { quitApplication() }
+            return true
+        }
+        return LumaViewWindowRegistry.shared.handleKeyboardShortcut(shortcut, event: event, localization: selectedLocalization)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -615,7 +646,7 @@ enum ImageWindowSizing {
 /// document window.  This is intentionally not an application-wide "active"
 /// fallback.  A command without a key LumaView document is disabled instead
 /// of mutating an arbitrary background window.
-fileprivate enum ViewerCommand {
+enum ViewerCommand: CaseIterable, Equatable {
     case open
     case openInNewWindow
     case toggleStatus
@@ -634,6 +665,95 @@ fileprivate enum ViewerCommand {
     case showInformation
     case moveToTrash
     case print
+
+    var keyboardShortcut: KeyboardShortcut? {
+        switch self {
+        case .open: KeyboardShortcut("o")
+        case .openInNewWindow: KeyboardShortcut("o", modifiers: [.command, .shift])
+        case .toggleStatus: KeyboardShortcut("i", modifiers: [.control, .command])
+        case .toggleFullScreen: KeyboardShortcut("f", modifiers: [.control, .command])
+        case .previous: KeyboardShortcut(.leftArrow, modifiers: [])
+        case .next: KeyboardShortcut(.rightArrow, modifiers: [])
+        case .previousPage: KeyboardShortcut(.pageUp, modifiers: [])
+        case .nextPage: KeyboardShortcut(.pageDown, modifiers: [])
+        case .zoomOut: KeyboardShortcut("-")
+        case .fit: KeyboardShortcut("0")
+        case .zoomIn: KeyboardShortcut("+")
+        case .rotateLeft: KeyboardShortcut("[")
+        case .rotateRight: KeyboardShortcut("]")
+        case .revealInFinder: KeyboardShortcut("r", modifiers: [.command, .shift])
+        case .showInformation: KeyboardShortcut("i")
+        case .print: KeyboardShortcut("p")
+        // Delete is handled by LumaDocumentWindow so a held key cannot trash
+        // successive files or interfere with an editing control.
+        case .goToPage, .moveToTrash: nil
+        }
+    }
+
+    var allowsKeyRepeat: Bool {
+        switch self {
+        case .previous, .next, .previousPage, .nextPage, .zoomIn, .zoomOut, .rotateLeft, .rotateRight: true
+        default: false
+        }
+    }
+}
+
+enum LumaKeyboardShortcut: Equatable {
+    case quit
+    case closeWindow
+    case viewer(ViewerCommand)
+
+    var menuShortcut: KeyboardShortcut? {
+        switch self {
+        case .quit: KeyboardShortcut("q")
+        case .closeWindow: KeyboardShortcut("w")
+        case .viewer(let command): command.keyboardShortcut
+        }
+    }
+
+    private static let shortcuts: [Self] = [.quit, .closeWindow] + ViewerCommand.allCases.map(Self.viewer)
+
+    static func match(_ event: NSEvent) -> Self? {
+        guard event.type == .keyDown else { return nil }
+        let flags = event.modifierFlags.intersection([.command, .shift, .control, .option])
+        if flags.isEmpty {
+            // Use physical navigation keys, including the Fn+arrow aliases.
+            switch event.keyCode {
+            case 123: return .viewer(.previous)
+            case 124: return .viewer(.next)
+            case 126, 116: return .viewer(.previousPage)
+            case 125, 121: return .viewer(.nextPage)
+            default: return nil
+            }
+        }
+        var modifiers: EventModifiers = []
+        if flags.contains(.command) { modifiers.insert(.command) }
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        if flags.contains(.control) { modifiers.insert(.control) }
+        if flags.contains(.option) { modifiers.insert(.option) }
+        let keys = [event.charactersIgnoringModifiers, event.characters].compactMap { $0?.lowercased() }
+        // On most keyboards "+" needs Shift. The familiar Command-= alias
+        // also lets users zoom without memorising a keyboard layout detail.
+        if (flags == .command || flags == [.command, .shift]),
+           keys.contains(where: { $0 == "+" || $0 == "=" }) { return .viewer(.zoomIn) }
+        // Some keyboard layouts require Option or Shift to type a bracket or
+        // plus/minus sign. Recognize the actual character only when those
+        // modifiers change it, leaving unrelated modifier chords alone.
+        if flags.contains(.command), !flags.contains(.control),
+           event.characters != event.charactersIgnoringModifiers {
+            switch event.characters {
+            case "[": return .viewer(.rotateLeft)
+            case "]": return .viewer(.rotateRight)
+            case "+": return .viewer(.zoomIn)
+            case "-": return .viewer(.zoomOut)
+            default: break
+            }
+        }
+        return shortcuts.first { shortcut in
+            guard let menuShortcut = shortcut.menuShortcut, menuShortcut.modifiers == modifiers else { return false }
+            return keys.contains(String(menuShortcut.key.character).lowercased())
+        }
+    }
 }
 
 /// Owns real AppKit document windows. A SwiftUI WindowGroup is intentionally
@@ -805,6 +925,33 @@ final class LumaViewWindowRegistry: ObservableObject {
         return application.modalWindow != nil || candidate?.sheetParent != nil || candidate?.attachedSheet != nil
     }
 
+    fileprivate func handleKeyboardShortcut(_ shortcut: LumaKeyboardShortcut, event: NSEvent, localization: L10n) -> Bool {
+        guard !hasBlockingModalPresentation else { return false }
+
+        if case .viewer(let command) = shortcut, command == .open || command == .openInNewWindow {
+            guard canPerform(command) else { return false }
+            if !event.isARepeat { perform(command, localization: localization) }
+            return true
+        }
+
+        // Unlike menu tracking, a keyboard event must have a real key window.
+        // Never send document shortcuts to a background main window.
+        guard let candidate = NSApp?.keyWindow else { return false }
+        let controller = controllers.values.first { $0.acceptsCommands(from: candidate) }
+        switch shortcut {
+        case .quit:
+            return false // Owned by the application delegate, even without a window.
+        case .closeWindow:
+            let target = controller?.window ?? candidate
+            guard target.styleMask.contains(.closable),
+                  event.windowNumber == 0 || event.windowNumber == candidate.windowNumber || event.windowNumber == target.windowNumber else { return false }
+            if !event.isARepeat { target.performClose(nil) }
+            return true
+        case .viewer(let command):
+            return controller?.handleKeyboardCommand(command, event: event, focusedWindow: candidate, localization: localization) ?? false
+        }
+    }
+
     fileprivate func perform(_ command: ViewerCommand, localization: L10n) {
         guard canPerform(command) else { return }
         if case .openInNewWindow = command {
@@ -875,19 +1022,47 @@ private enum LumaViewToolbarIdentifier {
     ]
 }
 
+struct ImageInformationPopoverPlacement {
+    let rect: NSRect
+    let preferredEdge: NSRectEdge
+
+    /// The information item is the rightmost toolbar control. Anchor just
+    /// inside the unobscured content area beneath it, never in the titlebar.
+    init?(contentRect: NSRect, visibleRect: NSRect, isFlipped: Bool) {
+        let usable = contentRect.intersection(visibleRect).insetBy(dx: 2, dy: 2)
+        guard usable.width >= 1, usable.height >= 1 else { return nil }
+        rect = NSRect(
+            x: max(usable.minX, usable.maxX - 26),
+            y: isFlipped ? usable.minY : usable.maxY - 1,
+            width: 1, height: 1
+        )
+        preferredEdge = Self.downwardEdge(isFlipped: isFlipped)
+    }
+
+    static func downwardEdge(isFlipped: Bool) -> NSRectEdge {
+        isFlipped ? .maxY : .minY
+    }
+
+    /// Reserve room for AppKit's arrow and frame so the preferred downward
+    /// placement fits. If there is too little room for a usable inspector,
+    /// leave placement to AppKit's ordinary screen-edge handling.
+    static func maximumContentHeight(below anchorY: CGFloat, in visibleScreen: NSRect) -> CGFloat? {
+        let height = min(anchorY, visibleScreen.maxY) - visibleScreen.minY - 32
+        return height >= 100 ? height : nil
+    }
+}
+
 @MainActor
 final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, NSMenuItemValidation {
     let browser = ImageBrowserStore()
     private(set) var documentURL: URL?
 
     private var browserChangeObserver: AnyCancellable?
-    private var informationSelectionObserver: AnyCancellable?
     private var informationGenerationObserver: AnyCancellable?
     private var quarterTurnObserver: AnyCancellable?
     private var informationPopover: NSPopover?
-    private var informationPopoverDocumentURL: URL?
-    private var informationOperation: Operation?
-    private var informationRequestedURL: URL?
+    private var informationPopoverUsesContentAnchor = false
+    private(set) var informationOperation: Operation?
     /// The selection whose image-led window size was last applied.
     private var sizedDocumentURL: URL?
     private var sizedDocumentOrientation: Bool?
@@ -950,19 +1125,10 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
                 self.window?.toolbar?.validateVisibleItems()
             }
         }
-        // Observe the emitted selection, not a later objectWillChange callback:
-        // rapid A → B → A navigation must still cancel A's pending inspector.
-        informationSelectionObserver = browser.$selectedIndex
-            .combineLatest(browser.$files)
-            .map { index, files -> URL? in
-                guard let index, files.indices.contains(index) else { return nil }
-                return files[index].url
-            }
-            .removeDuplicates()
-            .sink { [weak self] selectedURL in
-                self?.dismissInformationPopover(unlessShowing: selectedURL)
-            }
-        // A PDF page change or same-path reopen must also dismiss stale information.
+        // The generation advances on actual file/page selections, including
+        // same-path reopens. Folder scans can reindex the current file without
+        // changing its selection; observing files and index separately would
+        // briefly report a different URL and dismiss valid information.
         informationGenerationObserver = browser.$selectionGeneration.dropFirst()
             .sink { [weak self] _ in self?.dismissInformationPopover() }
         quarterTurnObserver = browser.$quarterTurn
@@ -1013,8 +1179,7 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         refreshToolbarLocalization(localization)
         if let controller = informationPopover?.contentViewController as? NSHostingController<ImageInformationInspector>,
            controller.rootView.l.language != localization.language {
-            controller.rootView = ImageInformationInspector(information: controller.rootView.information, l: localization)
-            resizeInformationPopover()
+            resizeInformationPopover(localization: localization)
         }
     }
 
@@ -1024,6 +1189,26 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
             informationPopover?.isShown == true &&
             informationPopover?.contentViewController?.view.window === candidate
         )
+    }
+
+    @discardableResult
+    func handleKeyboardCommand(_ command: ViewerCommand, event: NSEvent, focusedWindow: NSWindow, localization: L10n) -> Bool {
+        guard acceptsCommands(from: focusedWindow), NSApp?.modalWindow == nil,
+              event.windowNumber == 0 || event.windowNumber == focusedWindow.windowNumber || event.windowNumber == window?.windowNumber else { return false }
+        // Bare navigation keys must remain available to native text fields and
+        // controls, even if they are inside the document's popover or sheet.
+        if event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
+           focusedWindow.firstResponder is NSTextView || focusedWindow.firstResponder is NSControl { return false }
+
+        if command == .previousPage || command == .nextPage {
+            guard browser.hasMultiplePDFPages else { return false }
+            // Consume boundary page presses to prevent accidental canvas pans.
+            if canPerform(command) { perform(command, localization: localization) }
+            return true
+        }
+        guard canPerform(command) else { return false }
+        if !event.isARepeat || command.allowsKeyRepeat { perform(command, localization: localization) }
+        return true
     }
 
     /// The toolbar, its overflow menu, and the main menu all end here. Keeping
@@ -1118,6 +1303,21 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
 
     func windowDidChangeOcclusionState(_ notification: Notification) {
         updateCanvasVisibility()
+    }
+
+    func windowDidChangeScreen(_ notification: Notification) {
+        if informationPopover?.isShown == true {
+            resizeInformationPopover(localization: Self.currentLocalization)
+            updateInformationPopoverPlacement()
+        }
+    }
+
+    func windowDidMove(_ notification: Notification) {
+        updateInformationPopoverPlacement()
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        updateInformationPopoverPlacement()
     }
 
     private func updateCanvasVisibility() {
@@ -1348,13 +1548,15 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
     private func showInformationPopover(from anchor: NSView?, behavior: NSPopover.Behavior = .transient) {
         guard let selectedURL = browser.selectedURL else { return }
         dismissInformationPopover()
-        informationRequestedURL = selectedURL
         let pageIndex = browser.pdfPageIndex
         let selectionGeneration = browser.selectionGeneration
         let operation = BlockOperation()
         operation.addExecutionBlock { [weak self, weak anchor, weak operation] in
             guard let operation, !operation.isCancelled else { return }
-            let information = autoreleasepool { ImageInformationReader.read(from: selectedURL, pageIndex: pageIndex) }
+            let cancellation = ImageOperationCancellation(operation)
+            let information = autoreleasepool {
+                ImageInformationReader.read(from: selectedURL, pageIndex: pageIndex, isCancelled: { cancellation.isCancelled })
+            }
             guard !operation.isCancelled else { return }
             // Menu actions may complete while AppKit is still tracking the
             // overflow menu. Present only after that tracking loop has ended.
@@ -1366,8 +1568,7 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
                           self.browser.selectionGeneration == selectionGeneration,
                           self.window?.isVisible == true else { return }
                     self.informationOperation = nil
-                    self.informationRequestedURL = nil
-                    self.presentInformationPopover(information, for: selectedURL, anchor: anchor, behavior: behavior)
+                    self.presentInformationPopover(information, anchor: anchor, behavior: behavior)
                 }
             }
             // Scheduling a block does not wake an otherwise idle run loop.
@@ -1379,64 +1580,96 @@ final class LumaViewWindowController: NSWindowController, NSWindowDelegate, NSTo
         ImageDecodeQueue.metadata.addOperation(operation)
     }
 
-    private func dismissInformationPopover(unlessShowing selectedURL: URL? = nil) {
-        if let selectedURL,
-           informationPopoverDocumentURL == selectedURL || informationRequestedURL == selectedURL { return }
+    private func dismissInformationPopover() {
         informationOperation?.cancel()
         informationOperation = nil
-        informationRequestedURL = nil
         informationPopover?.close()
         informationPopover = nil
-        informationPopoverDocumentURL = nil
+        informationPopoverUsesContentAnchor = false
     }
 
     private func presentInformationPopover(
-        _ information: ImageInformation, for documentURL: URL, anchor: NSView?, behavior: NSPopover.Behavior
+        _ information: ImageInformation, anchor: NSView?, behavior: NSPopover.Behavior
     ) {
-        guard let fallbackAnchor = window?.contentView else { return }
+        guard let window else { return }
         let popover = NSPopover()
         popover.behavior = behavior
         popover.animates = true
-        let controller = NSHostingController(
-            rootView: ImageInformationInspector(information: information, l: Self.currentLocalization)
+        let inspector = ImageInformationInspector(
+            information: information, l: Self.currentLocalization, visibleScreenSize: informationScreenSize,
+            maximumContentHeight: informationHeightBelowToolbar
         )
+        let controller = NSHostingController(rootView: inspector)
         popover.contentViewController = controller
+        popover.contentSize = inspector.contentSize
         informationPopover = popover
-        informationPopoverDocumentURL = documentURL
-        resizeInformationPopover()
         var useToolbarAnchor = true
         #if DEBUG
         useToolbarAnchor = ProcessInfo.processInfo.environment["LUMAVIEW_TEST_LEGACY_POPOVER"] != "1"
         #endif
-        if #available(macOS 14.0, *), useToolbarAnchor,
-           let toolbar = window?.toolbar, toolbar.isVisible,
-           let item = toolbar.items.first(where: { $0.itemIdentifier == LumaViewToolbarIdentifier.information }) {
-            // AppKit handles both the visible item and its overflow affordance.
-            popover.show(relativeTo: item)
-        } else if let anchor, anchor.window === window,
+        if let anchor, anchor.window === window,
            !anchor.isHiddenOrHasHiddenAncestor, !anchor.visibleRect.isEmpty {
-            popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
-        } else {
-            // On Monterey/Ventura, use a point strictly inside the native
-            // window frame's visible area. A clipped hosting-view edge makes
-            // NSPopover.show silently do nothing.
-            let nativeAnchor = fallbackAnchor.superview ?? fallbackAnchor
-            let visible = nativeAnchor.visibleRect.insetBy(dx: 8, dy: 8)
-            guard !visible.isEmpty else { return }
-            let top = nativeAnchor.isFlipped ? visible.minY : visible.maxY - 1
-            let edge = NSRect(x: visible.maxX - 20, y: top, width: 1, height: 1)
-            popover.show(relativeTo: edge, of: nativeAnchor, preferredEdge: .minY)
+            popover.show(relativeTo: anchor.visibleRect, of: anchor,
+                         preferredEdge: ImageInformationPopoverPlacement.downwardEdge(isFlipped: anchor.isFlipped))
+        } else if #available(macOS 14.0, *), useToolbarAnchor,
+                  let toolbar = window.toolbar, toolbar.isVisible,
+                  let item = toolbar.items.first(where: { $0.itemIdentifier == LumaViewToolbarIdentifier.information }),
+                  let visibleItems = toolbar.visibleItems, !visibleItems.contains(where: { $0 === item }) {
+            // Only the overflow affordance needs AppKit's automatic anchor.
+            popover.show(relativeTo: item)
+        } else if let anchor = informationContentAnchor(in: window) {
+            // Standard toolbar items do not expose their native button view.
+            // The unobscured upper-right content edge lies below the i button
+            // on every supported system, including Monterey and Ventura.
+            informationPopoverUsesContentAnchor = true
+            popover.show(relativeTo: anchor.placement.rect, of: anchor.view,
+                         preferredEdge: anchor.placement.preferredEdge)
         }
     }
 
-    private func resizeInformationPopover() {
-        guard let popover = informationPopover, let controller = popover.contentViewController else { return }
-        controller.view.layoutSubtreeIfNeeded()
-        let fittingSize = controller.view.fittingSize
-        popover.contentSize = NSSize(
-            width: min(fittingSize.width, ImageInformationInspector.maximumPreferredWidth),
-            height: max(1, fittingSize.height)
+    private func informationContentAnchor(in window: NSWindow) -> (view: NSView, placement: ImageInformationPopoverPlacement)? {
+        guard let content = window.contentView else { return nil }
+        // The native frame view gives a reliable visible anchor even when a
+        // hosting view's edge is clipped by the titlebar.
+        let view = content.superview ?? content
+        let contentRect = view.convert(window.contentLayoutRect, from: nil)
+        guard let placement = ImageInformationPopoverPlacement(
+            contentRect: contentRect, visibleRect: view.visibleRect, isFlipped: view.isFlipped
+        ) else { return nil }
+        return (view, placement)
+    }
+
+    private var informationScreenSize: CGSize {
+        (window?.screen ?? NSScreen.main)?.visibleFrame.size ?? CGSize(width: 800, height: 600)
+    }
+
+    private var informationHeightBelowToolbar: CGFloat? {
+        guard let window, let screen = window.screen ?? NSScreen.main else { return nil }
+        return ImageInformationPopoverPlacement.maximumContentHeight(
+            below: window.convertToScreen(window.contentLayoutRect).maxY, in: screen.visibleFrame
         )
+    }
+
+    private func updateInformationPopoverPlacement() {
+        guard let popover = informationPopover, popover.isShown, let window else { return }
+        if informationPopoverUsesContentAnchor, let anchor = informationContentAnchor(in: window),
+           popover.positioningRect != anchor.placement.rect {
+            popover.positioningRect = anchor.placement.rect
+        }
+        if let height = informationHeightBelowToolbar, popover.contentSize.height > height {
+            resizeInformationPopover(localization: Self.currentLocalization)
+        }
+    }
+
+    private func resizeInformationPopover(localization: L10n) {
+        guard let popover = informationPopover,
+              let controller = popover.contentViewController as? NSHostingController<ImageInformationInspector> else { return }
+        let inspector = ImageInformationInspector(
+            information: controller.rootView.information, l: localization, visibleScreenSize: informationScreenSize,
+            maximumContentHeight: informationHeightBelowToolbar
+        )
+        controller.rootView = inspector
+        popover.contentSize = inspector.contentSize
     }
     private func fitPresentedSelection(_ request: ImageRenderRequest) {
         guard request.selectionGeneration == browser.selectionGeneration,
@@ -1606,12 +1839,17 @@ struct LumaViewApp: App {
                 }
             }
 
+            CommandGroup(replacing: .appTermination) {
+                Button(l.text("system.item.quit")) { NSApp.terminate(nil) }
+                    .keyboardShortcut(LumaKeyboardShortcut.quit.menuShortcut!)
+            }
+
             CommandGroup(replacing: .newItem) {
                 Button(l.text("menu.openImage")) { windowRegistry.perform(.open, localization: l) }
-                    .keyboardShortcut("o", modifiers: .command)
+                    .keyboardShortcut(ViewerCommand.open.keyboardShortcut!)
                     .disabled(!windowRegistry.canPerform(.open))
                 Button(l.text("menu.openNewWindows")) { windowRegistry.perform(.openInNewWindow, localization: l) }
-                    .keyboardShortcut("o", modifiers: [.command, .shift])
+                    .keyboardShortcut(ViewerCommand.openInNewWindow.keyboardShortcut!)
                     .disabled(!windowRegistry.canPerform(.openInNewWindow))
             }
 
@@ -1622,36 +1860,36 @@ struct LumaViewApp: App {
                     get: { windowRegistry.activeBrowser?.keepsStatusVisible ?? false },
                     set: { _ in windowRegistry.perform(.toggleStatus, localization: l) }
                 ))
-                .keyboardShortcut("i", modifiers: [.control, .command])
+                .keyboardShortcut(ViewerCommand.toggleStatus.keyboardShortcut!)
                 .disabled(!windowRegistry.canPerform(.toggleStatus))
                 Button(l.text(windowRegistry.isFullScreen ? "system.item.exitFullScreen" : "system.item.enterFullScreen")) {
                     windowRegistry.perform(.toggleFullScreen, localization: l)
                 }
-                .keyboardShortcut("f", modifiers: [.control, .command])
+                .keyboardShortcut(ViewerCommand.toggleFullScreen.keyboardShortcut!)
                 .disabled(!windowRegistry.canPerform(.toggleFullScreen))
             }
 
             CommandMenu(l.text("menu.browse")) {
                 Button(l.text("command.previous")) { windowRegistry.perform(.previous, localization: l) }
-                    .keyboardShortcut(.leftArrow, modifiers: [])
+                    .keyboardShortcut(ViewerCommand.previous.keyboardShortcut!)
                     .disabled(!windowRegistry.canPerform(.previous))
                 Button(l.text("command.next")) { windowRegistry.perform(.next, localization: l) }
-                    .keyboardShortcut(.rightArrow, modifiers: [])
+                    .keyboardShortcut(ViewerCommand.next.keyboardShortcut!)
                     .disabled(!windowRegistry.canPerform(.next))
                 if windowRegistry.activeBrowser?.hasMultiplePDFPages == true {
                     Divider()
                     Button(l.text("pdf.previousPage")) { windowRegistry.perform(.previousPage, localization: l) }
-                        .keyboardShortcut(.pageUp, modifiers: [])
+                        .keyboardShortcut(ViewerCommand.previousPage.keyboardShortcut!)
                         .disabled(!windowRegistry.canPerform(.previousPage))
                     Button(l.text("pdf.nextPage")) { windowRegistry.perform(.nextPage, localization: l) }
-                        .keyboardShortcut(.pageDown, modifiers: [])
+                        .keyboardShortcut(ViewerCommand.nextPage.keyboardShortcut!)
                         .disabled(!windowRegistry.canPerform(.nextPage))
                     Button(l.text("pdf.goToPage")) { windowRegistry.perform(.goToPage, localization: l) }
                         .disabled(!windowRegistry.canPerform(.goToPage))
                 }
                 Divider()
                 Button(l.text("menu.reveal")) { windowRegistry.perform(.revealInFinder, localization: l) }
-                    .keyboardShortcut("r", modifiers: [.command, .shift])
+                    .keyboardShortcut(ViewerCommand.revealInFinder.keyboardShortcut!)
                     .disabled(!windowRegistry.canPerform(.revealInFinder))
                 Button(l.text("menu.moveToTrash")) { windowRegistry.perform(.moveToTrash, localization: l) }
                     .disabled(!windowRegistry.canPerform(.moveToTrash))
@@ -1661,30 +1899,30 @@ struct LumaViewApp: App {
             // This avoids a duplicate, differently-localized View entry in the menu bar.
             CommandMenu(l.text("menu.image")) {
                 Button(l.text("command.zoomIn")) { windowRegistry.perform(.zoomIn, localization: l) }
-                    .keyboardShortcut("+", modifiers: .command)
+                    .keyboardShortcut(ViewerCommand.zoomIn.keyboardShortcut!)
                     .disabled(!windowRegistry.canPerform(.zoomIn))
                 Button(l.text("command.zoomOut")) { windowRegistry.perform(.zoomOut, localization: l) }
-                    .keyboardShortcut("-", modifiers: .command)
+                    .keyboardShortcut(ViewerCommand.zoomOut.keyboardShortcut!)
                     .disabled(!windowRegistry.canPerform(.zoomOut))
                 Button(l.text("command.fit")) { windowRegistry.perform(.fit, localization: l) }
-                    .keyboardShortcut("0", modifiers: .command)
+                    .keyboardShortcut(ViewerCommand.fit.keyboardShortcut!)
                     .disabled(!windowRegistry.canPerform(.fit))
                 Divider()
                 Button(l.text("command.rotateLeft")) { windowRegistry.perform(.rotateLeft, localization: l) }
-                    .keyboardShortcut("[", modifiers: .command)
+                    .keyboardShortcut(ViewerCommand.rotateLeft.keyboardShortcut!)
                     .disabled(!windowRegistry.canPerform(.rotateLeft))
                 Button(l.text("command.rotateRight")) { windowRegistry.perform(.rotateRight, localization: l) }
-                    .keyboardShortcut("]", modifiers: .command)
+                    .keyboardShortcut(ViewerCommand.rotateRight.keyboardShortcut!)
                     .disabled(!windowRegistry.canPerform(.rotateRight))
                 Divider()
                 Button(l.text("command.showInformation")) { windowRegistry.perform(.showInformation, localization: l) }
-                    .keyboardShortcut("i", modifiers: .command)
+                    .keyboardShortcut(ViewerCommand.showInformation.keyboardShortcut!)
                     .disabled(!windowRegistry.canPerform(.showInformation))
             }
 
             CommandGroup(replacing: .printItem) {
                 Button(l.text(windowRegistry.activeBrowser?.isPDF == true ? "pdf.printPage" : "menu.printImage")) { windowRegistry.perform(.print, localization: l) }
-                    .keyboardShortcut("p", modifiers: .command)
+                    .keyboardShortcut(ViewerCommand.print.keyboardShortcut!)
                     .disabled(!windowRegistry.canPerform(.print))
             }
 

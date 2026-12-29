@@ -42,15 +42,23 @@ enum ImageInformationReader {
     /// Image I/O reads the container header and EXIF dictionary without decoding
     /// image pixels. This is the same native metadata path used by the viewer's
     /// dimension probe, but it runs only after an explicit information request.
-    static func read(from url: URL, pageIndex: Int = 0) -> ImageInformation {
+    static func read(
+        from url: URL, pageIndex: Int = 0, isCancelled: @escaping ImageCancellationProbe = { false }
+    ) -> ImageInformation {
         let fileValues = try? url.resourceValues(forKeys: [.fileSizeKey])
-        let source = url.pathExtension.lowercased() == "pdf" ? nil : CGImageSourceCreateWithURL(url as CFURL, nil)
+        let fileExtension = url.pathExtension.lowercased()
+        let source = ["pdf", "sketch"].contains(fileExtension) || isCancelled()
+            ? nil : CGImageSourceCreateWithURL(url as CFURL, nil)
         let properties = source.flatMap {
             CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any]
         }
         let exif = properties?[kCGImagePropertyExifDictionary] as? [CFString: Any]
         let tiff = properties?[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
-        let pixelSize = properties.flatMap { ImageDecoder.orientedPixelSize(from: $0) }
+        // Sketch documents display their bundled preview, whose dimensions
+        // come from the same bounded extractor used by the canvas.
+        let pixelSize = fileExtension == "sketch"
+            ? ImageDecoder.pixelSize(for: url, isCancelled: isCancelled)
+            : properties.flatMap { ImageDecoder.orientedPixelSize(from: $0) }
 
         let make = string(in: tiff, for: kCGImagePropertyTIFFMake)
         let model = string(in: tiff, for: kCGImagePropertyTIFFModel)
@@ -71,8 +79,8 @@ enum ImageInformationReader {
             focalLength: formattedFocalLength(number(in: exif, for: kCGImagePropertyExifFocalLength)),
             shutterCount: nikonShutterCount(in: properties) ?? CameraShutterCount.read(from: url, make: make, model: model)
         )
-        if url.pathExtension.lowercased() == "pdf",
-           let metadata = ImageDecoder.documentMetadata(for: url, pageIndex: pageIndex) {
+        if fileExtension == "pdf",
+           let metadata = ImageDecoder.documentMetadata(for: url, pageIndex: pageIndex, isCancelled: isCancelled) {
             information.pdfPageNumber = metadata.pixelSize == nil ? nil : pageIndex + 1
             information.pdfPageCount = metadata.pageCount
             information.pdfPageSize = metadata.pixelSize
@@ -169,17 +177,68 @@ enum ImageInformationReader {
 /// A deliberately compact inspector: general file facts are always available;
 /// camera rows appear only when the source really contains EXIF data.
 struct ImageInformationInspector: View {
-    /// Let compact records stay compact, while keeping long file names and
-    /// camera values within a calm, readable upper bound.
     static let maximumPreferredWidth: CGFloat = 340
+    static let maximumPreferredHeight: CGFloat = 560
 
     let information: ImageInformation
     let l: L10n
+    let contentSize: CGSize
+    private let content: ImageInformationContent
+
+    init(information: ImageInformation, l: L10n, visibleScreenSize: CGSize, maximumContentHeight: CGFloat? = nil) {
+        self.information = information
+        self.l = l
+        // Reserve room for the menu bar, toolbar anchor and popover chrome.
+        let widthLimit = max(1, min(Self.maximumPreferredWidth, visibleScreenSize.width - 48))
+        let heightLimit = max(1, min(
+            Self.maximumPreferredHeight, visibleScreenSize.height - 96,
+            maximumContentHeight ?? Self.maximumPreferredHeight
+        ))
+        let content = ImageInformationContent(information: information, l: l, widthLimit: widthLimit)
+        self.content = content
+
+        // Measure the height only after fixing the width. Unconstrained hosting
+        // view fitting sizes can differ across macOS versions and languages.
+        let width = content.preferredWidth
+        let measuringView = NSHostingView(rootView: content.frame(width: width))
+        let measuredHeight = measuringView.fittingSize.height
+        let height = measuredHeight.isFinite && measuredHeight > 0 ? ceil(measuredHeight) : heightLimit
+        contentSize = CGSize(width: width, height: min(max(100, height), heightLimit))
+    }
+
+    var body: some View {
+        ScrollView(.vertical) {
+            content
+        }
+        .frame(width: contentSize.width, height: contentSize.height)
+        .accessibilityIdentifier("image.informationInspector")
+    }
+}
+
+private struct ImageInformationContent: View {
+    private static let padding: CGFloat = 16
+    private static let columnSpacing: CGFloat = 14
+    private let calloutFont = NSFont.preferredFont(forTextStyle: .callout)
+
+    let information: ImageInformation
+    let l: L10n
+    let widthLimit: CGFloat
+
+    var preferredWidth: CGFloat {
+        let sections = [fileRows(for: information), exifRows(for: information)]
+        let rowWidth = sections.map { rows in
+            labelWidth(for: rows) + Self.columnSpacing + (rows.map { textWidth($0.1) }.max() ?? 0)
+        }.max() ?? 0
+        let titleWidth = textWidth(l.text("metadata.title"))
+        let noteWidth = information.hasEXIF || information.fileFormat == "PDF" ? 0 : textWidth(l.text("metadata.noExif"))
+        return min(widthLimit, max(220, ceil(max(rowWidth, titleWidth, noteWidth) + 2 * Self.padding)))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(l.text("metadata.title"))
                 .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
 
             informationSection(
                 title: l.text("metadata.fileSection"),
@@ -196,13 +255,21 @@ struct ImageInformationInspector: View {
                 Text(l.text("metadata.noExif"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(16)
-        .frame(maxWidth: Self.maximumPreferredWidth, alignment: .leading)
+        .padding(Self.padding)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .environment(\.locale, l.language.locale)
-        .accessibilityIdentifier("image.informationInspector")
+    }
+
+    private func textWidth(_ string: String) -> CGFloat {
+        (string as NSString).size(withAttributes: [.font: calloutFont]).width
+    }
+
+    private func labelWidth(for rows: [(String, String)]) -> CGFloat {
+        ceil(rows.map { textWidth($0.0) }.max() ?? 0)
     }
 
     private func informationSection(
@@ -210,9 +277,9 @@ struct ImageInformationInspector: View {
         rows: [(String, String)],
         allowsFirstValueWrapping: Bool = false
     ) -> some View {
-        let labelWidth = ceil(rows.map {
-            ($0.0 as NSString).size(withAttributes: [.font: NSFont.preferredFont(forTextStyle: .callout)]).width
-        }.max() ?? 0)
+        // Long translations must wrap while leaving enough room for values.
+        let availableWidth = max(1, preferredWidth - 2 * Self.padding - Self.columnSpacing)
+        let labelWidth = min(labelWidth(for: rows), floor(availableWidth * 0.45))
         return VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.caption.weight(.semibold))
@@ -221,15 +288,17 @@ struct ImageInformationInspector: View {
 
             VStack(alignment: .leading, spacing: 7) {
                 ForEach(rows.indices, id: \.self) { index in
-                    HStack(alignment: .firstTextBaseline, spacing: 14) {
+                    HStack(alignment: .firstTextBaseline, spacing: Self.columnSpacing) {
                         Text(rows[index].0)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(width: labelWidth, alignment: .leading)
                         Text(rows[index].1)
                             .textSelection(.enabled)
                             .lineLimit(allowsFirstValueWrapping && index == 0 ? nil : 2)
                             .truncationMode(.middle)
                             .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }

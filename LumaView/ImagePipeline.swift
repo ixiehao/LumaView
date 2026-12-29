@@ -876,7 +876,7 @@ enum ImageDecoder {
         if url.pathExtension.lowercased() == "pdf" {
             let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
             if bytes > maximumFallbackSourceBytes { return .fileTooLarge }
-            if let document = CGPDFDocument(url as CFURL), !document.isUnlocked { return .passwordRequired }
+            if let document = openPDFDocument(for: url), !document.isUnlocked { return .passwordRequired }
         }
         return .cannotDecode
     }
@@ -894,8 +894,7 @@ enum ImageDecoder {
         isCancelled: @escaping ImageCancellationProbe = { false }
     ) -> ImageDocumentMetadata? {
         if url.pathExtension.lowercased() == "pdf" {
-            guard !isCancelled(), fallbackSourceIsWithinBudget(url),
-                  let document = CGPDFDocument(url as CFURL), document.isUnlocked,
+            guard let document = openPDFDocument(for: url, isCancelled: isCancelled), document.isUnlocked,
                   document.numberOfPages > 0, !isCancelled() else { return nil }
             let page = (0..<document.numberOfPages).contains(pageIndex) ? document.page(at: pageIndex + 1) : nil
             return ImageDocumentMetadata(pixelSize: page.flatMap(pdfPageSize), pageCount: document.numberOfPages)
@@ -912,6 +911,21 @@ enum ImageDecoder {
               size.width * size.height <= CGFloat(maximumFallbackSourcePixels) else { return nil }
         return abs(page.rotationAngle % 180) == 90
             ? CGSize(width: size.height, height: size.width) : size
+    }
+
+    private static func openPDFDocument(
+        for url: URL, isCancelled: ImageCancellationProbe = { false }
+    ) -> CGPDFDocument? {
+        guard !isCancelled(), fallbackSourceIsWithinBudget(url),
+              let file = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? file.close() }
+        // Core Graphics can crash on files whose extension is PDF but whose
+        // contents have no PDF header. Inspect a small prefix first, allowing
+        // readers' customary tolerance for leading bytes before the header.
+        guard let header = try? file.read(upToCount: 1024),
+              header.range(of: Data("%PDF-".utf8)) != nil,
+              !isCancelled() else { return nil }
+        return CGPDFDocument(url as CFURL)
     }
 
     /// Reads source dimensions from metadata only. This avoids decoding every pixel merely
@@ -1136,10 +1150,10 @@ enum ImageDecoder {
         url: URL, pageIndex: Int, maxPixelSize: Int,
         isCancelled: ImageCancellationProbe
     ) -> NSImage? {
-        guard !isCancelled(), fallbackSourceIsWithinBudget(url) else { return nil }
+        guard !isCancelled() else { return nil }
         let metrics = ImageRenderMetrics.shared
         let openStart = metrics.map { _ in ProcessInfo.processInfo.systemUptime }
-        let document = CGPDFDocument(url as CFURL)
+        let document = openPDFDocument(for: url, isCancelled: isCancelled)
         let openedAt = openStart.map { _ in ProcessInfo.processInfo.systemUptime }
         guard let document, document.isUnlocked,
               (0..<document.numberOfPages).contains(pageIndex),

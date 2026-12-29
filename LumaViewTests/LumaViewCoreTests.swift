@@ -10,6 +10,180 @@ final class LumaViewCoreTests: XCTestCase {
     private var directory: URL!
 
     @MainActor
+    func testEveryViewerMenuShortcutMatchesNativeKeyboardEvents() throws {
+        typealias Match = (String, NSEvent.ModifierFlags, UInt16, LumaKeyboardShortcut)
+        let matches: [Match] = [
+            ("q", .command, 12, .quit),
+            ("w", .command, 13, .closeWindow),
+            ("o", .command, 31, .viewer(.open)),
+            ("O", [.command, .shift], 31, .viewer(.openInNewWindow)),
+            ("i", [.command, .control], 34, .viewer(.toggleStatus)),
+            ("f", [.command, .control], 3, .viewer(.toggleFullScreen)),
+            ("\u{f702}", .numericPad, 123, .viewer(.previous)),
+            ("\u{f703}", .numericPad, 124, .viewer(.next)),
+            ("\u{f700}", [], 126, .viewer(.previousPage)),
+            ("\u{f701}", [], 125, .viewer(.nextPage)),
+            ("\u{f72c}", .function, 116, .viewer(.previousPage)),
+            ("\u{f72d}", .function, 121, .viewer(.nextPage)),
+            ("=", .command, 24, .viewer(.zoomIn)),
+            ("+", [.command, .shift], 24, .viewer(.zoomIn)),
+            ("+", [.command, .numericPad], 69, .viewer(.zoomIn)),
+            ("-", .command, 27, .viewer(.zoomOut)),
+            ("0", .command, 29, .viewer(.fit)),
+            ("[", .command, 33, .viewer(.rotateLeft)),
+            ("]", .command, 30, .viewer(.rotateRight)),
+            ("R", [.command, .shift], 15, .viewer(.revealInFinder)),
+            ("i", .command, 34, .viewer(.showInformation)),
+            ("p", .command, 35, .viewer(.print))
+        ]
+        func key(_ character: String, _ flags: NSEvent.ModifierFlags, _ code: UInt16,
+                 typed: String? = nil, repeats: Bool = false) throws -> NSEvent {
+            try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+                                          timestamp: 0, windowNumber: 0, context: nil,
+                                          characters: typed ?? character, charactersIgnoringModifiers: character,
+                                          isARepeat: repeats, keyCode: code))
+        }
+        for (character, flags, code, expected) in matches {
+            XCTAssertEqual(LumaKeyboardShortcut.match(try key(character, flags, code)), expected, "\(character) \(flags)")
+        }
+        let commandsWithShortcuts = ViewerCommand.allCases.filter { $0.keyboardShortcut != nil }
+        for command in commandsWithShortcuts {
+            XCTAssertTrue(matches.contains { $0.3 == .viewer(command) }, "Missing shortcut coverage for \(command)")
+        }
+        XCTAssertEqual(LumaKeyboardShortcut.match(try key("5", [.command, .option], 23, typed: "[")), .viewer(.rotateLeft))
+        XCTAssertEqual(LumaKeyboardShortcut.match(try key("Q", [.command, .capsLock], 12)), .quit)
+        XCTAssertEqual(LumaKeyboardShortcut.match(try key("й", .command, 12, typed: "q")), .quit)
+        for (character, flags, code) in [("q", NSEvent.ModifierFlags.shift, UInt16(12)),
+                                         ("q", [.command, .shift], 12), ("q", [.command, .option], 12),
+                                         ("c", .command, 8), (",", .command, 43),
+                                         ("\u{7f}", [], 51), ("\u{f703}", .shift, 124)] {
+            XCTAssertNil(LumaKeyboardShortcut.match(try key(character, flags, code)))
+        }
+
+        // Verify the injected termination action without dispatching a real
+        // Command-Q to the hosted XCTest application: AppKit can invoke its
+        // system Quit item before a local monitor when no foreground scene is
+        // active. The interactive test exercises actual application termination.
+        let delegate = LumaViewAppDelegate()
+        var quitCount = 0
+        XCTAssertTrue(delegate.handleKeyboardShortcut(try key("q", .command, 12), quitApplication: { quitCount += 1 }))
+        XCTAssertTrue(delegate.handleKeyboardShortcut(try key("q", .command, 12, repeats: true), quitApplication: { quitCount += 1 }))
+        XCTAssertFalse(delegate.handleKeyboardShortcut(try key("q", [.command, .shift], 12), quitApplication: { quitCount += 1 }))
+        XCTAssertEqual(quitCount, 1)
+
+    }
+
+    @MainActor
+    func testNativeViewerKeyboardCommandsOperateOnlyOnTheirOwningWindow() async throws {
+        let a = directory.appendingPathComponent("a.png")
+        let b = directory.appendingPathComponent("b.png")
+        try makePNG(at: a, width: 64, height: 32)
+        try makePNG(at: b, width: 64, height: 32)
+        let controller = LumaViewWindowController(documentURL: a, updateChecker: UpdateChecker())
+        let other = LumaViewWindowController(documentURL: b, updateChecker: UpdateChecker())
+        let window = try XCTUnwrap(controller.window)
+        let otherWindow = try XCTUnwrap(other.window)
+        defer { window.close(); otherWindow.close() }
+        try await Self.waitForScan(controller.browser)
+        try await Self.waitForScan(other.browser)
+        let l = L10n(language: .english)
+        func send(_ character: String, _ flags: NSEvent.ModifierFlags, _ code: UInt16,
+                  focused: NSWindow? = nil, eventWindow: NSWindow? = nil, repeats: Bool = false) throws -> Bool {
+            let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+                                                      timestamp: 0, windowNumber: (eventWindow ?? window).windowNumber, context: nil,
+                                                      characters: character, charactersIgnoringModifiers: character,
+                                                      isARepeat: repeats, keyCode: code))
+            guard case .viewer(let command) = LumaKeyboardShortcut.match(event) else { return false }
+            return controller.handleKeyboardCommand(command, event: event, focusedWindow: focused ?? window, localization: l)
+        }
+        XCTAssertFalse(window.isVisible)
+        XCTAssertTrue(try send("=", .command, 24))
+        XCTAssertEqual(controller.browser.zoom, 1.25, accuracy: 0.001)
+        XCTAssertEqual(other.browser.zoom, 1)
+        XCTAssertTrue(try send("+", [.command, .shift], 24, repeats: true))
+        XCTAssertEqual(controller.browser.zoom, 1.5625, accuracy: 0.001)
+        XCTAssertTrue(try send("-", .command, 27))
+        XCTAssertEqual(controller.browser.zoom, 1.25, accuracy: 0.001)
+        XCTAssertTrue(try send("0", .command, 29))
+        XCTAssertEqual(controller.browser.zoom, 1)
+        XCTAssertTrue(try send("[", .command, 33))
+        XCTAssertEqual(controller.browser.quarterTurn, .counterClockwise)
+        XCTAssertTrue(try send("]", .command, 30))
+        XCTAssertEqual(controller.browser.quarterTurn, .zero)
+        XCTAssertTrue(try send("i", [.command, .control], 34))
+        XCTAssertTrue(controller.browser.keepsStatusVisible)
+        XCTAssertTrue(try send("i", [.command, .control], 34, repeats: true))
+        XCTAssertTrue(controller.browser.keepsStatusVisible)
+        XCTAssertFalse(try send("=", .command, 24, focused: otherWindow))
+        XCTAssertFalse(try send("=", .command, 24, eventWindow: otherWindow))
+        XCTAssertEqual(controller.browser.zoom, 1)
+        XCTAssertTrue(try send("\u{f703}", [], 124))
+        XCTAssertEqual(controller.browser.selectedURL, b)
+        XCTAssertTrue(try send("\u{f702}", [], 123))
+        XCTAssertEqual(controller.browser.selectedURL, a)
+        XCTAssertFalse(try send("\u{f701}", [], 125), "Ordinary images must not consume PDF page controls")
+
+        let editor = NSTextView(frame: NSRect(x: 0, y: 0, width: 100, height: 40))
+        window.contentView = editor
+        XCTAssertTrue(window.makeFirstResponder(editor))
+        XCTAssertFalse(try send("\u{f703}", [], 124))
+        XCTAssertEqual(controller.browser.selectedURL, a)
+
+        ImageDecodeQueue.metadata.isSuspended = true
+        ImageDecodeQueue.prints.isSuspended = true
+        defer {
+            controller.browser.cancelPendingWork()
+            ImageDecodeQueue.metadata.isSuspended = false
+            ImageDecodeQueue.prints.isSuspended = false
+        }
+        XCTAssertTrue(try send("i", .command, 34))
+        let pendingInfo = try XCTUnwrap(controller.informationOperation)
+        XCTAssertTrue(try send("i", .command, 34, repeats: true))
+        XCTAssertTrue(controller.informationOperation === pendingInfo)
+        XCTAssertTrue(try send("p", .command, 35))
+        XCTAssertTrue(controller.browser.isPreparingPrint)
+        XCTAssertFalse(window.isVisible)
+    }
+
+    @MainActor
+    func testPendingImageInformationSurvivesFolderReindexButCancelsOnSelectionChange() async throws {
+        let first = directory.appendingPathComponent("a.png")
+        let selected = directory.appendingPathComponent("b.png")
+        try makePNG(at: first, width: 32, height: 32)
+        try makePNG(at: selected, width: 32, height: 32)
+
+        let controller = LumaViewWindowController(documentURL: selected, updateChecker: UpdateChecker())
+        let window = try XCTUnwrap(controller.window)
+        defer { window.close() }
+        XCTAssertFalse(window.isVisible)
+        XCTAssertTrue(controller.browser.isScanning)
+        XCTAssertEqual(controller.browser.selectedURL, selected)
+        let generation = controller.browser.selectionGeneration
+        // Keep the request pending across the independent folder scan. A
+        // finished Operation cannot demonstrate whether cancellation occurred.
+        ImageDecodeQueue.metadata.isSuspended = true
+        defer { ImageDecodeQueue.metadata.isSuspended = false }
+        let toolbar = try XCTUnwrap(window.toolbar)
+        let item = try XCTUnwrap(toolbar.items.first { $0.itemIdentifier.rawValue.hasSuffix("information") })
+        let menuItem = try XCTUnwrap(item.menuFormRepresentation)
+        let action = try XCTUnwrap(menuItem.action)
+        XCTAssertTrue(NSApp.sendAction(action, to: menuItem.target, from: menuItem))
+        let request = try XCTUnwrap(controller.informationOperation)
+
+        try await Self.waitForScan(controller.browser)
+        XCTAssertEqual(controller.browser.selectedURL, selected)
+        XCTAssertEqual(controller.browser.selectedIndex, 1)
+        XCTAssertEqual(controller.browser.selectionGeneration, generation)
+        XCTAssertFalse(request.isCancelled)
+
+        controller.browser.previous()
+        XCTAssertEqual(controller.browser.selectedURL, first)
+        XCTAssertTrue(request.isCancelled)
+        XCTAssertNil(controller.informationOperation)
+        XCTAssertFalse(window.isVisible)
+    }
+
+    @MainActor
     func testNarrowWindowKeepsRotationAvailableAndValidatesOverflowCommands() async throws {
         let controller = LumaViewWindowController(documentURL: nil, updateChecker: UpdateChecker())
         let window = try XCTUnwrap(controller.window)
@@ -1689,11 +1863,15 @@ final class LumaViewCoreTests: XCTestCase {
         try Data("not a PDF".utf8).write(to: broken)
         XCTAssertNil(ImageDecoder.documentMetadata(for: broken))
         XCTAssertNil(ImageDecoder.renderedImage(for: ImageRenderRequest(url: broken, maxPixelSize: 1_024)))
+        XCTAssertNil(ImageDecoder.printBitmap(for: broken, maxPixelSize: 2_048))
+        XCTAssertEqual(ImageDecoder.previewFailure(for: broken), .cannotDecode)
+        XCTAssertNil(ImageInformationReader.read(from: broken).pdfPageCount)
         let locked = directory.appendingPathComponent("locked.pdf")
         try makePDF(at: locked, locked: true)
         XCTAssertFalse(try XCTUnwrap(CGPDFDocument(locked as CFURL)).isUnlocked)
         XCTAssertNil(ImageDecoder.documentMetadata(for: locked))
         XCTAssertNil(ImageDecoder.renderedImage(for: ImageRenderRequest(url: locked, maxPixelSize: 1_024)))
+        XCTAssertEqual(ImageDecoder.previewFailure(for: locked), .passwordRequired)
     }
 
     func testPDFInformationUsesSelectedPageAndPointDimensions() throws {
@@ -2049,7 +2227,51 @@ final class LumaViewCoreTests: XCTestCase {
     }
 
     @MainActor
-    func testImageInformationInspectorFitsCompleteEXIFWithoutInternalScrolling() {
+    func testImageInformationPopoverAnchorsBelowTheToolbarInBothCoordinateSystems() throws {
+        let windowBounds = NSRect(x: 0, y: 0, width: 700, height: 540)
+        let unflippedContent = NSRect(x: 0, y: 0, width: 700, height: 480)
+        let unflipped = try XCTUnwrap(ImageInformationPopoverPlacement(
+            contentRect: unflippedContent, visibleRect: windowBounds, isFlipped: false
+        ))
+        XCTAssertEqual(unflipped.preferredEdge, .minY)
+        XCTAssertTrue(unflippedContent.contains(unflipped.rect))
+        XCTAssertEqual(unflipped.rect.maxY, unflippedContent.maxY - 2, accuracy: 0.1)
+        XCTAssertEqual(unflipped.rect.minX, 672, accuracy: 0.1)
+
+        let flippedContent = NSRect(x: 0, y: 60, width: 700, height: 480)
+        let flipped = try XCTUnwrap(ImageInformationPopoverPlacement(
+            contentRect: flippedContent, visibleRect: windowBounds, isFlipped: true
+        ))
+        XCTAssertEqual(flipped.preferredEdge, .maxY)
+        XCTAssertTrue(flippedContent.contains(flipped.rect))
+        XCTAssertEqual(flipped.rect.minY, flippedContent.minY + 2, accuracy: 0.1)
+        XCTAssertEqual(flipped.rect.minX, unflipped.rect.minX, accuracy: 0.1)
+
+        let screen = NSRect(x: -1000, y: -200, width: 1000, height: 800)
+        XCTAssertEqual(ImageInformationPopoverPlacement.maximumContentHeight(below: 100, in: screen), 268)
+        XCTAssertNil(ImageInformationPopoverPlacement.maximumContentHeight(below: -150, in: screen))
+        XCTAssertNil(ImageInformationPopoverPlacement(
+            contentRect: unflippedContent, visibleRect: NSRect(x: 0, y: 500, width: 700, height: 40), isFlipped: false
+        ))
+
+        let controller = LumaViewWindowController(documentURL: nil, updateChecker: UpdateChecker())
+        let window = try XCTUnwrap(controller.window)
+        defer { window.close() }
+        let frameView = try XCTUnwrap(window.contentView?.superview)
+        frameView.layoutSubtreeIfNeeded()
+        let layout = window.contentLayoutRect
+        let placement = try XCTUnwrap(ImageInformationPopoverPlacement(
+            contentRect: frameView.convert(layout, from: nil),
+            visibleRect: frameView.visibleRect, isFlipped: frameView.isFlipped
+        ))
+        let anchorInWindow = frameView.convert(placement.rect, to: nil)
+        XCTAssertLessThanOrEqual(anchorInWindow.maxY, layout.maxY - 1)
+        XCTAssertGreaterThan(anchorInWindow.minX, layout.midX)
+        XCTAssertFalse(window.isVisible)
+    }
+
+    @MainActor
+    func testImageInformationInspectorFitsCompleteEXIFAndCompactRecords() {
         let information = ImageInformation(
             fileName: "camera-with-complete-metadata.jpg",
             fileFormat: "JPEG",
@@ -2065,17 +2287,26 @@ final class LumaViewCoreTests: XCTestCase {
             focalLength: "50 mm",
             shutterCount: 12_345
         )
-        let controller = NSHostingController(
-            rootView: ImageInformationInspector(information: information, l: L10n(language: .english))
+        let screenSize = CGSize(width: 1440, height: 900)
+        let inspector = ImageInformationInspector(
+            information: information, l: L10n(language: .english), visibleScreenSize: screenSize
         )
+        let controller = NSHostingController(rootView: inspector)
 
         controller.view.layoutSubtreeIfNeeded()
         let fittedSize = controller.view.fittingSize
 
-        // The inspector has no fixed short height or inner scroll view: a
-        // complete file + EXIF record must determine its own popover height.
         XCTAssertGreaterThan(fittedSize.height, 260)
+        XCTAssertLessThan(fittedSize.height, ImageInformationInspector.maximumPreferredHeight)
         XCTAssertLessThanOrEqual(fittedSize.width, ImageInformationInspector.maximumPreferredWidth)
+        XCTAssertEqual(fittedSize.width, inspector.contentSize.width, accuracy: 1)
+        XCTAssertEqual(fittedSize.height, inspector.contentSize.height, accuracy: 1)
+
+        let constrainedInspector = ImageInformationInspector(
+            information: information, l: L10n(language: .english), visibleScreenSize: screenSize,
+            maximumContentHeight: 180
+        )
+        XCTAssertEqual(constrainedInspector.contentSize.height, 180, accuracy: 1)
 
         let compactController = NSHostingController(
             rootView: ImageInformationInspector(
@@ -2094,7 +2325,7 @@ final class LumaViewCoreTests: XCTestCase {
                     focalLength: nil,
                     shutterCount: nil
                 ),
-                l: L10n(language: .english)
+                l: L10n(language: .english), visibleScreenSize: screenSize
             )
         )
         compactController.view.layoutSubtreeIfNeeded()
@@ -2103,6 +2334,46 @@ final class LumaViewCoreTests: XCTestCase {
             ImageInformationInspector.maximumPreferredWidth,
             "A compact record should not inherit the width of a full EXIF record."
         )
+    }
+
+    @MainActor
+    func testImageInformationInspectorStaysWithinSmallScreensInEveryLanguage() {
+        let information = ImageInformation(
+            fileName: String(repeating: "long-file-name-画像-фото-", count: 12) + ".jpg",
+            fileFormat: "JPEG",
+            fileSize: 12_345_678,
+            pixelWidth: 6_000,
+            pixelHeight: 4_000,
+            capturedAt: "2026-10-17 12:34:56",
+            camera: String(repeating: "Camera Model ", count: 12),
+            lens: String(repeating: "Lens Model ", count: 12),
+            exposure: "1/125 s",
+            aperture: "f/2.8",
+            iso: "200",
+            focalLength: "50 mm",
+            shutterCount: 12_345
+        )
+        let screenSize = CGSize(width: 320, height: 320)
+        let controller = NSHostingController(rootView: ImageInformationInspector(
+            information: information, l: L10n(language: .english), visibleScreenSize: screenSize
+        ))
+        let popover = NSPopover()
+        popover.contentViewController = controller
+
+        for language in AppLanguage.allCases {
+            let inspector = ImageInformationInspector(
+                information: information, l: L10n(language: language), visibleScreenSize: screenSize
+            )
+            controller.rootView = inspector
+            popover.contentSize = inspector.contentSize
+            controller.view.layoutSubtreeIfNeeded()
+            let fittedSize = controller.view.fittingSize
+            XCTAssertGreaterThan(fittedSize.width, 200, "\(language)")
+            XCTAssertLessThanOrEqual(fittedSize.width, screenSize.width - 48, "\(language)")
+            XCTAssertEqual(fittedSize.height, screenSize.height - 96, accuracy: 1, "\(language)")
+            XCTAssertEqual(popover.contentSize.width, fittedSize.width, accuracy: 1, "\(language)")
+            XCTAssertEqual(popover.contentSize.height, fittedSize.height, accuracy: 1, "\(language)")
+        }
     }
 
     func testSketchDocumentUsesBundledPreviewForAllImageOperations() throws {
@@ -2122,6 +2393,7 @@ final class LumaViewCoreTests: XCTestCase {
 
         XCTAssertTrue(ImageFile.canOpen(documentURL))
         XCTAssertEqual(ImageDecoder.pixelSize(for: documentURL), CGSize(width: 144, height: 96))
+        XCTAssertEqual(ImageInformationReader.read(from: documentURL).dimensions, "144 × 96")
         XCTAssertNotNil(ImageDecoder.navigationPreview(for: documentURL, maxPixelSize: 48))
         XCTAssertNotNil(ImageDecoder.renderedImage(for: ImageRenderRequest(url: documentURL, maxPixelSize: 1_024)))
         XCTAssertNotNil(ImageDecoder.sourceImage(for: documentURL))
@@ -2131,6 +2403,8 @@ final class LumaViewCoreTests: XCTestCase {
         try FileManager.default.copyItem(at: previewDirectory, to: packageURL.appendingPathComponent("previews"))
         XCTAssertTrue(ImageFile.canOpen(packageURL))
         XCTAssertEqual(ImageDecoder.pixelSize(for: packageURL), CGSize(width: 144, height: 96))
+        XCTAssertEqual(ImageInformationReader.read(from: packageURL).dimensions, "144 × 96")
+        XCTAssertNil(ImageInformationReader.read(from: packageURL, isCancelled: { true }).dimensions)
     }
 
     func testSketchArchiveStopsAtPreviewByteLimit() throws {
@@ -2731,6 +3005,27 @@ final class LumaViewCoreTests: XCTestCase {
         XCTAssertEqual(checker.notice, .available)
         XCTAssertEqual(checker.availableUpdate?.version, "v1.3.2")
         XCTAssertEqual(checker.availableUpdate?.downloadURL.absoluteString, "https://github.com/ixiehao/LumaView/releases/tag/v1.3.2")
+    }
+
+    @MainActor
+    func testInvalidReleaseMetadataUsesFallbackAndDoesNotReportUpToDate() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [InvalidUpdateMetadataURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let suite = "LumaViewTests.update-invalid-metadata.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let checker = UpdateChecker(currentVersion: ReleaseVersion(tag: "1.0.0"), session: session, defaults: defaults)
+        await checker.checkForUpdate(force: true, announceResult: true)
+        XCTAssertEqual(checker.notice, .available)
+        XCTAssertEqual(checker.availableUpdate?.version, "v1.3.2")
+
+        let unavailable = UpdateChecker(currentVersion: ReleaseVersion(tag: "1.0.0"), session: session,
+            releaseURL: URL(string: "https://api.github.com/invalid-release-test")!, defaults: defaults)
+        await unavailable.checkForUpdate(force: true, announceResult: true)
+        XCTAssertEqual(unavailable.notice, .unavailable)
+        XCTAssertNil(unavailable.availableUpdate)
     }
 
     @MainActor
@@ -3352,13 +3647,16 @@ final class LumaViewCoreTests: XCTestCase {
 
 private class UpdateFallbackURLProtocol: URLProtocol {
     class var resultURL: URL { URL(string: "https://github.com/ixiehao/LumaView/releases/tag/v1.3.2")! }
+    class var apiBody: Data? { nil }
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         let isAPI = request.url?.host == "api.github.com"
+        let body = isAPI ? type(of: self).apiBody : nil
         let response = HTTPURLResponse(url: isAPI ? request.url! : type(of: self).resultURL,
-                                       statusCode: isAPI ? 403 : 200, httpVersion: "HTTP/1.1", headerFields: nil)!
+                                       statusCode: isAPI && body == nil ? 403 : 200, httpVersion: "HTTP/1.1", headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        if let body { client?.urlProtocol(self, didLoad: body) }
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}
@@ -3366,6 +3664,12 @@ private class UpdateFallbackURLProtocol: URLProtocol {
 
 private final class UnsafeUpdateFallbackURLProtocol: UpdateFallbackURLProtocol {
     override class var resultURL: URL { URL(string: "https://example.com/ixiehao/LumaView/releases/tag/v9.0.0")! }
+}
+
+private final class InvalidUpdateMetadataURLProtocol: UpdateFallbackURLProtocol {
+    override class var apiBody: Data? {
+        Data(#"{"tag_name":"v9.0.0","html_url":"https://github.com/other/LumaView/releases/tag/v9.0.0","draft":false,"prerelease":false}"#.utf8)
+    }
 }
 
 private final class UpdateCheckURLProtocol: URLProtocol {
