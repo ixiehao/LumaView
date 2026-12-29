@@ -13,6 +13,14 @@ macOS 12+ · Separate Apple Silicon and Intel installers · ~2 MB each
 
 Apple menu → **About This Mac**: choose Apple Silicon for an M-series chip, or Intel for an Intel processor.
 
+## LumaView & LumaxView
+
+LumaView brings together Luma, the brightness information in digital images, and View, the act of looking and appreciating. LumaxView carries this idea forward, with X symbolizing exploration, extension and endless possibilities. LumaView is our original open-source brand for GitHub downloads, and LumaxView is our brand for the Mac App Store edition. They share one core codebase and the same goal: a lightweight, fluid and elegant image viewing experience for every Mac user.
+
+*See the light. Explore beyond.*
+
+[Discover the LumaxView brand](https://github.com/ixiehao/LumaxView)
+
 ## LumaView in use
 
 | Open a file | Browse its folder |

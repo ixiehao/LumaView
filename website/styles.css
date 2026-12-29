@@ -196,6 +196,13 @@ h2 {
 .multiwindow-shot figcaption { margin-top: 8px; color: var(--quiet); font-size: 12px; text-align: right; }
 .multiwindow-shot figcaption a { text-decoration: underline; text-underline-offset: 0.2em; }
 
+.brand-story { max-width: 780px; text-align: center; }
+.brand-story h2 { margin-bottom: 22px; font-size: clamp(28px, 3.2vw, 42px); }
+.brand-story p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.8; }
+.brand-story .brand-tagline { margin-top: 18px; color: var(--ink); font-weight: 700; }
+.brand-story .brand-repository { margin-top: 12px; }
+.brand-repository a { color: var(--blue-deep); text-decoration: underline; text-underline-offset: 0.2em; }
+
 .download { padding-bottom: 48px; }
 .download-card {
   display: grid;
