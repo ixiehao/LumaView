@@ -53,8 +53,9 @@ trap cleanup EXIT
 
 cd "$PROJECT_DIR"
 
-# Fast offline regression checks for installer output safety.
+# Fast offline regression checks for installer output and public download references.
 python3 Scripts/test-packaging.py
+python3 Scripts/update-downloads.py --check
 python3 Scripts/build-website.py --check
 
 # The default hosted unit tests do not drive the desktop. The interactive
