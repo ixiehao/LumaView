@@ -1,12 +1,12 @@
 # LumaView
 
-<p align="center"><img src="docs/promotion/lumaview-overview-ja.webp" width="790" alt="LumaView — 写真を閲覧。 フォルダを開くだけ。 画像の閲覧、EXIF の確認、PDF の表示。"></p>
+<p align="center"><img src="../promotion/lumaview-overview-ja.webp" width="790" alt="LumaView — 写真を閲覧。 フォルダを開くだけ。 画像の閲覧、EXIF の確認、PDF の表示。"></p>
 
 **軽量で使いやすい、Mac ネイティブ画像ビューア。**
 
 画像やフォルダを開いて、矢印キーで画像を閲覧。よく使う操作もすぐ手元に。
 
-**LumaView 2.0.1 をダウンロード** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [公式サイト](https://ixiehao.github.io/LumaView/ja/) · [English](README.md) · [简体中文](docs/i18n/README.zh-CN.md) · [変更履歴](docs/CHANGELOG.md)
+**LumaView 2.0.1 をダウンロード** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [公式サイト](https://ixiehao.github.io/LumaView/ja/) · [English](../../README.md) · [简体中文](README.zh-CN.md) · [変更履歴](../CHANGELOG.md)
 
 macOS 12 以降 · Apple Silicon / Intel 別のインストーラ · 各約 2 MB
 
@@ -24,7 +24,7 @@ LumaView は、デジタル画像の明るさを表す Luma と、見ること�
 
 | ファイルを開く | フォルダ内を閲覧 |
 | --- | --- |
-| ![「ファイルまたはフォルダを開く」ボタンがある LumaView のネイティブ歓迎画面](website/assets/lumaview-welcome-ja.webp) | ![フォルダ内の位置と前後移動の操作を表示した LumaView の画像閲覧画面](website/assets/lumaview-browse.webp) |
+| ![「ファイルまたはフォルダを開く」ボタンがある LumaView のネイティブ歓迎画面](../../website/assets/lumaview-welcome-ja.webp) | ![フォルダ内の位置と前後移動の操作を表示した LumaView の画像閲覧画面](../../website/assets/lumaview-browse.webp) |
 
 ## 主な機能
 
@@ -88,7 +88,7 @@ DMG はインストーラです。DMG を取り出しても LumaView や画像�
 
 ## ソースからビルド
 
-ビルドには[開発ガイド](docs/DEVELOPMENT.md)に記載の macOS / Xcode 環境を使用してください。ビルドしたアプリは、macOS 12 以降の Apple Silicon および Intel 搭載 Mac で動作します。
+ビルドには[開発ガイド](../DEVELOPMENT.md)に記載の macOS / Xcode 環境を使用してください。ビルドしたアプリは、macOS 12 以降の Apple Silicon および Intel 搭載 Mac で動作します。
 
 ```sh
 open LumaView.xcodeproj
@@ -101,16 +101,16 @@ Pull Request を作成する前に、次を実行してください。
 ./Scripts/validate-project.sh
 ```
 
-リリースのパッケージ作成、手動 QA、性能ベースラインは、[リリースガイド](docs/RELEASE.md)、[QA ガイド](docs/QA.md)、[性能ベースライン](docs/PERFORMANCE_BASELINE.md)に記載しています。
+リリースのパッケージ作成、手動 QA、性能ベースラインは、[リリースガイド](../RELEASE.md)、[QA ガイド](../QA.md)、[性能ベースライン](../PERFORMANCE_BASELINE.md)に記載しています。
 
 ## フィードバックと貢献
 
-問題を見つけた、またはアイデアがある場合は、構造化された[バグ報告](https://github.com/ixiehao/LumaView/issues/new?template=bug_report.yml)または[機能リクエスト](https://github.com/ixiehao/LumaView/issues/new?template=feature_request.yml)を利用してください。開発への協力については[コントリビューションガイド](docs/CONTRIBUTING.md)、ローカルデータの取り扱いについては[プライバシー](docs/PRIVACY.md)、脆弱性の報告については[セキュリティ](docs/SECURITY.md)を参照してください。
+問題を見つけた、またはアイデアがある場合は、構造化された[バグ報告](https://github.com/ixiehao/LumaView/issues/new?template=bug_report.yml)または[機能リクエスト](https://github.com/ixiehao/LumaView/issues/new?template=feature_request.yml)を利用してください。開発への協力については[コントリビューションガイド](../CONTRIBUTING.md)、ローカルデータの取り扱いについては[プライバシー](../PRIVACY.md)、脆弱性の報告については[セキュリティ](../SECURITY.md)を参照してください。
 
-LumaView は [MIT License](LICENSE) で提供しています。Tabler アイコンの帰属は [THIRD-PARTY-NOTICES.md](docs/THIRD-PARTY-NOTICES.md) に記載しています。
+LumaView は [MIT License](../../LICENSE) で提供しています。Tabler アイコンの帰属は [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) に記載しています。
 
 ## 開発・保守ドキュメント
 
-[ドキュメント一覧](docs/README.md) · [開発と検証](docs/DEVELOPMENT.md) · [公式サイトの保守](docs/WEBSITE.md)。
+[ドキュメント一覧](../README.md) · [開発と検証](../DEVELOPMENT.md) · [公式サイトの保守](../WEBSITE.md)。
 
 公式サイトのソースは `website/` に、開発・保守ドキュメントは `docs/` に置いています。

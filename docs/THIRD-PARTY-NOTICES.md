@@ -12,7 +12,7 @@ The macOS app uses [Tabler Icons Outline v3.57.0](https://github.com/tabler/tabl
 | Rotate left / right | `rotate-2`, `rotate-clockwise-2` |
 | Image information / image placeholder | `info-circle`, `photo` |
 
-The website ships the selected outlines locally in its SVG sprite. See the [website notice](website/THIRD-PARTY-NOTICES.md).
+The website ships the selected outlines locally in its SVG sprite. See the [website notice](../website/THIRD-PARTY-NOTICES.md).
 
 ## LumaView brand assets
 

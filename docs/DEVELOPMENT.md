@@ -1,6 +1,6 @@
 # Developing LumaView
 
-[Documentation index](README.md) · [Contributing](docs/CONTRIBUTING.md)
+[Documentation index](README.md) · [Contributing](CONTRIBUTING.md)
 
 ## Repository layout
 

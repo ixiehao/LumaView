@@ -1,12 +1,12 @@
 # LumaView
 
-<p align="center"><img src="docs/promotion/lumaview-overview-zh.webp" width="790" alt="LumaView — 轻松看图 打开文件夹即浏览 浏览图片、查看 EXIF，也能阅读 PDF。"></p>
+<p align="center"><img src="../promotion/lumaview-overview-zh.webp" width="790" alt="LumaView — 轻松看图 打开文件夹即浏览 浏览图片、查看 EXIF，也能阅读 PDF。"></p>
 
 **一款轻巧、便捷的 Mac 原生看图软件。**
 
 打开图片或文件夹，用方向键翻图，常用操作顺手就能找到。
 
-**下载 LumaView 2.0.1** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](docs/i18n/README.ja.md) · [变更记录](docs/CHANGELOG.md)
+**下载 LumaView 2.0.1** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](../../README.md) · [日本語](README.ja.md) · [变更记录](../CHANGELOG.md)
 
 macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
 
@@ -24,7 +24,7 @@ LumaView 源于光影与视觉的结合。Luma 代表影像中的亮度，寓意
 
 | 打开文件 | 浏览文件夹 |
 | --- | --- |
-| ![LumaView 中文欢迎界面，提供打开文件或文件夹的按钮](website/assets/lumaview-welcome-zh.webp) | ![LumaView 图片浏览界面，显示文件夹位置和前后浏览操作](website/assets/lumaview-browse.webp) |
+| ![LumaView 中文欢迎界面，提供打开文件或文件夹的按钮](../../website/assets/lumaview-welcome-zh.webp) | ![LumaView 图片浏览界面，显示文件夹位置和前后浏览操作](../../website/assets/lumaview-browse.webp) |
 
 ## 功能
 
@@ -88,7 +88,7 @@ DMG 只是安装包。删除它不会删除 LumaView 或任何图片；如需卸
 
 ## 从源码构建
 
-构建环境请参考[开发说明](docs/DEVELOPMENT.md)中的 macOS / Xcode 工具链。编译后的应用支持 macOS 12 及以上，以及 Apple Silicon 和 Intel Mac。
+构建环境请参考[开发说明](../DEVELOPMENT.md)中的 macOS / Xcode 工具链。编译后的应用支持 macOS 12 及以上，以及 Apple Silicon 和 Intel Mac。
 
 ```sh
 open LumaView.xcodeproj
@@ -101,16 +101,16 @@ open LumaView.xcodeproj
 ./Scripts/validate-project.sh
 ```
 
-发版打包、人工验收和性能基线分别见[发布说明](docs/RELEASE.md)、[QA 说明](docs/QA.md)和[性能基线](docs/PERFORMANCE_BASELINE.md)。
+发版打包、人工验收和性能基线分别见[发布说明](../RELEASE.md)、[QA 说明](../QA.md)和[性能基线](../PERFORMANCE_BASELINE.md)。
 
 ## 反馈与贡献
 
-遇到问题或有功能想法？请使用结构化的[问题反馈](https://github.com/ixiehao/LumaView/issues/new?template=bug_report.yml)或[功能建议](https://github.com/ixiehao/LumaView/issues/new?template=feature_request.yml)。开发协作请阅读[贡献说明](docs/CONTRIBUTING.md)；本地数据行为见[隐私说明](docs/PRIVACY.md)，安全问题请参考[安全说明](docs/SECURITY.md)。
+遇到问题或有功能想法？请使用结构化的[问题反馈](https://github.com/ixiehao/LumaView/issues/new?template=bug_report.yml)或[功能建议](https://github.com/ixiehao/LumaView/issues/new?template=feature_request.yml)。开发协作请阅读[贡献说明](../CONTRIBUTING.md)；本地数据行为见[隐私说明](../PRIVACY.md)，安全问题请参考[安全说明](../SECURITY.md)。
 
-LumaView 使用 [MIT License](LICENSE)。Tabler 图标归属见 [THIRD-PARTY-NOTICES.md](docs/THIRD-PARTY-NOTICES.md)。
+LumaView 使用 [MIT License](../../LICENSE)。Tabler 图标归属见 [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md)。
 
 ## 开发与维护文档
 
-[文档索引](docs/README.md) · [开发与验证](docs/DEVELOPMENT.md) · [官网维护](docs/WEBSITE.md)。
+[文档索引](../README.md) · [开发与验证](../DEVELOPMENT.md) · [官网维护](../WEBSITE.md)。
 
 官网源码统一位于 `website/`，`docs/` 用于开发与维护文档。
