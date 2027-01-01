@@ -6,7 +6,7 @@
 
 打开图片或文件夹，用方向键翻图，常用操作顺手就能找到。
 
-**下载 LumaView 2.0.1** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](README.ja.md) · [变更记录](CHANGELOG.md)
+**下载 LumaView 2.0.1** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [官网](https://ixiehao.github.io/LumaView/zh/) · [English](README.md) · [日本語](docs/i18n/README.ja.md) · [变更记录](docs/CHANGELOG.md)
 
 macOS 12+ · Apple Silicon / Intel 独立安装包 · 每个约 2 MB
 
@@ -105,9 +105,9 @@ open LumaView.xcodeproj
 
 ## 反馈与贡献
 
-遇到问题或有功能想法？请使用结构化的[问题反馈](https://github.com/ixiehao/LumaView/issues/new?template=bug_report.yml)或[功能建议](https://github.com/ixiehao/LumaView/issues/new?template=feature_request.yml)。开发协作请阅读[贡献说明](CONTRIBUTING.md)；本地数据行为见[隐私说明](PRIVACY.md)，安全问题请参考[安全说明](SECURITY.md)。
+遇到问题或有功能想法？请使用结构化的[问题反馈](https://github.com/ixiehao/LumaView/issues/new?template=bug_report.yml)或[功能建议](https://github.com/ixiehao/LumaView/issues/new?template=feature_request.yml)。开发协作请阅读[贡献说明](docs/CONTRIBUTING.md)；本地数据行为见[隐私说明](docs/PRIVACY.md)，安全问题请参考[安全说明](docs/SECURITY.md)。
 
-LumaView 使用 [MIT License](LICENSE)。Tabler 图标归属见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+LumaView 使用 [MIT License](LICENSE)。Tabler 图标归属见 [THIRD-PARTY-NOTICES.md](docs/THIRD-PARTY-NOTICES.md)。
 
 ## 开发与维护文档
 

@@ -7,7 +7,7 @@
 Open an image or folder and browse with the arrow keys. Everyday controls stay
 close at hand.
 
-**LumaView 2.0.1** — [Apple Silicon DMG](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel DMG](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [Website](https://ixiehao.github.io/LumaView/) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Changelog](CHANGELOG.md)
+**LumaView 2.0.1** — [Apple Silicon DMG](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel DMG](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [Website](https://ixiehao.github.io/LumaView/) · [简体中文](docs/i18n/README.zh-CN.md) · [日本語](docs/i18n/README.ja.md) · [Changelog](docs/CHANGELOG.md)
 
 macOS 12+ · Separate Apple Silicon and Intel installers · ~2 MB each
 
@@ -108,9 +108,9 @@ Release packaging, manual QA, and performance baselines are documented in
 
 ## Feedback and contribution
 
-Found a problem or have an idea? Use the structured [bug report](https://github.com/ixiehao/LumaView/issues/new?template=bug_report.yml) or [feature request](https://github.com/ixiehao/LumaView/issues/new?template=feature_request.yml) form. See [Contributing](CONTRIBUTING.md) for development expectations, [Privacy](PRIVACY.md) for local-data behavior, and [Security](SECURITY.md) for responsible disclosure.
+Found a problem or have an idea? Use the structured [bug report](https://github.com/ixiehao/LumaView/issues/new?template=bug_report.yml) or [feature request](https://github.com/ixiehao/LumaView/issues/new?template=feature_request.yml) form. See [Contributing](docs/CONTRIBUTING.md) for development expectations, [Privacy](docs/PRIVACY.md) for local-data behavior, and [Security](docs/SECURITY.md) for responsible disclosure.
 
-LumaView is available under the [MIT License](LICENSE). Tabler icon attribution is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+LumaView is available under the [MIT License](LICENSE). Tabler icon attribution is listed in [THIRD-PARTY-NOTICES.md](docs/THIRD-PARTY-NOTICES.md).
 
 ## Development documentation
 

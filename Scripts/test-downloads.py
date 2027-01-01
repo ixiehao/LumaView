@@ -74,7 +74,7 @@ class DownloadsTests(unittest.TestCase):
 
     def test_wrong_readme_architecture(self):
         source = fixture()
-        source['README.ja.md'] = source['README.ja.md'].replace(url(CURRENT, 'Intel'), url(CURRENT, 'AppleSilicon'))
+        source['docs/i18n/README.ja.md'] = source['docs/i18n/README.ja.md'].replace(url(CURRENT, 'Intel'), url(CURRENT, 'AppleSilicon'))
         with self.assertRaisesRegex(ValueError, 'download links differ'):
             inspect_sources(source)
 

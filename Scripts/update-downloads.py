@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
-READMES = ('README.md', 'README.zh-CN.md', 'README.ja.md')
+READMES = ('README.md', 'docs/i18n/README.zh-CN.md', 'docs/i18n/README.ja.md')
 CONTENT = 'website/content.json'
 HTML = 'website/index.html'
 LANGUAGES = {'en', 'zh', 'fr', 'ru', 'es', 'ja', 'ko'}

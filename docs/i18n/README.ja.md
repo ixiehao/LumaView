@@ -6,7 +6,7 @@
 
 画像やフォルダを開いて、矢印キーで画像を閲覧。よく使う操作もすぐ手元に。
 
-**LumaView 2.0.1 をダウンロード** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [公式サイト](https://ixiehao.github.io/LumaView/ja/) · [English](README.md) · [简体中文](README.zh-CN.md) · [変更履歴](CHANGELOG.md)
+**LumaView 2.0.1 をダウンロード** — [Apple Silicon 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-AppleSilicon-Notarized.dmg) · [Intel 版](https://github.com/ixiehao/LumaView/releases/download/v2.0.1/LumaView-2.0.1-Mac-Intel-Notarized.dmg) · [公式サイト](https://ixiehao.github.io/LumaView/ja/) · [English](README.md) · [简体中文](docs/i18n/README.zh-CN.md) · [変更履歴](docs/CHANGELOG.md)
 
 macOS 12 以降 · Apple Silicon / Intel 別のインストーラ · 各約 2 MB
 
@@ -105,9 +105,9 @@ Pull Request を作成する前に、次を実行してください。
 
 ## フィードバックと貢献
 
-問題を見つけた、またはアイデアがある場合は、構造化された[バグ報告](https://github.com/ixiehao/LumaView/issues/new?template=bug_report.yml)または[機能リクエスト](https://github.com/ixiehao/LumaView/issues/new?template=feature_request.yml)を利用してください。開発への協力については[コントリビューションガイド](CONTRIBUTING.md)、ローカルデータの取り扱いについては[プライバシー](PRIVACY.md)、脆弱性の報告については[セキュリティ](SECURITY.md)を参照してください。
+問題を見つけた、またはアイデアがある場合は、構造化された[バグ報告](https://github.com/ixiehao/LumaView/issues/new?template=bug_report.yml)または[機能リクエスト](https://github.com/ixiehao/LumaView/issues/new?template=feature_request.yml)を利用してください。開発への協力については[コントリビューションガイド](docs/CONTRIBUTING.md)、ローカルデータの取り扱いについては[プライバシー](docs/PRIVACY.md)、脆弱性の報告については[セキュリティ](docs/SECURITY.md)を参照してください。
 
-LumaView は [MIT License](LICENSE) で提供しています。Tabler アイコンの帰属は [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) に記載しています。
+LumaView は [MIT License](LICENSE) で提供しています。Tabler アイコンの帰属は [THIRD-PARTY-NOTICES.md](docs/THIRD-PARTY-NOTICES.md) に記載しています。
 
 ## 開発・保守ドキュメント
 

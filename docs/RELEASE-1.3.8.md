@@ -12,4 +12,4 @@
 
 macOS 12+ · Apple Silicon / Intel · Ad-hoc signed, without Apple notarization
 
-[First launch](https://github.com/ixiehao/LumaView/blob/main/README.md#if-macos-blocks-the-first-launch) · [首次打开](https://github.com/ixiehao/LumaView/blob/main/README.zh-CN.md#首次打开被系统拦截时) · [初回起動](https://github.com/ixiehao/LumaView/blob/main/README.ja.md#初回起動がブロックされる場合)
+[First launch](https://github.com/ixiehao/LumaView/blob/main/README.md#if-macos-blocks-the-first-launch) · [首次打开](https://github.com/ixiehao/LumaView/blob/main/docs/i18n/README.zh-CN.md#首次打开被系统拦截时) · [初回起動](https://github.com/ixiehao/LumaView/blob/main/docs/i18n/README.ja.md#初回起動がブロックされる場合)
